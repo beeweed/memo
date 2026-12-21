@@ -1,0 +1,310 @@
+/* Provider retries: per-turn history note and the expandable composer strip. */
+
+.retry-class {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.retry-class.rate_limit,
+.retry-class.quota,
+.retry-class.network,
+.retry-class.timeout,
+.retry-class.server,
+.retry-class.unknown {
+  color: var(--warn);
+  border-color: rgba(216, 180, 90, 0.28);
+  background: rgba(216, 180, 90, 0.07);
+}
+
+.retry-class.auth,
+.retry-class.invalid_request,
+.retry-class.context_length {
+  color: var(--danger);
+  border-color: rgba(255, 95, 86, 0.28);
+  background: rgba(255, 95, 86, 0.07);
+}
+
+.retry-class.aborted {
+  color: var(--muted);
+}
+
+.retry-details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.retry-details-toggle:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.retry-details-toggle:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.retry-details-toggle svg {
+  transition: transform 0.15s ease;
+}
+
+.retry-details-toggle svg.open {
+  transform: rotate(180deg);
+}
+
+.retry-attempts {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.retry-attempt {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.retry-attempt-index {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.retry-attempt-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.retry-attempt-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.retry-attempt-wait {
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.retry-attempt-message {
+  margin: 2px 0 0;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.retry-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.retry-note-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.retry-note-icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.retry-note.recovered .retry-note-icon {
+  color: var(--ok);
+  border-color: rgba(61, 220, 132, 0.28);
+  background: rgba(61, 220, 132, 0.07);
+}
+
+.retry-note.failed .retry-note-icon {
+  color: var(--danger);
+  border-color: rgba(255, 95, 86, 0.28);
+  background: rgba(255, 95, 86, 0.07);
+}
+
+.retry-note-label {
+  color: var(--muted);
+}
+
+.retry-note-details {
+  padding: 4px 0 0 22px;
+}
+
+.retry-note .retry-attempts {
+  padding-top: 2px;
+}
+
+.retry-composer {
+  position: relative;
+  margin: 0 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.retry-composer.open {
+  border-color: var(--line-strong);
+}
+
+.retry-composer-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  padding: 4px 8px;
+}
+
+.retry-composer-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.retry-composer-toggle:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.retry-composer svg {
+  flex: none;
+  color: var(--warn);
+}
+
+.retry-composer-toggle > svg:last-child {
+  color: var(--faint);
+  transition: transform 0.15s ease;
+}
+
+.retry-composer-toggle > svg:last-child.open {
+  transform: rotate(180deg);
+}
+
+.retry-composer-label {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.retry-composer-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.retry-composer-time {
+  margin-left: auto;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.retry-composer-stop {
+  flex: none;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.retry-composer-stop:hover {
+  color: var(--fg);
+}
+
+.retry-composer-stop:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.retry-composer-details {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  max-height: min(280px, 50vh);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.retry-composer-message {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10.5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.retry-composer-details .retry-attempts {
+  padding-top: 7px;
+}
+
+@media (max-width: 620px) {
+  .retry-composer-meta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retry-details-toggle svg,
+  .retry-composer-toggle > svg:last-child {
+    transition: none;
+  }
+}

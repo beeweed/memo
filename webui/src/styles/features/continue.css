@@ -1,0 +1,49 @@
+/* Continue after a user or system stop. */
+
+.continue-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  margin: 0 2px 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.continue-bar-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.continue-btn {
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  font-size: 10.5px;
+}
+
+.continue-btn svg {
+  color: var(--muted);
+}
+
+.continue-btn:hover svg {
+  color: var(--fg);
+}
+
+.continue-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 620px) {
+  .continue-bar-hint {
+    display: none;
+  }
+}

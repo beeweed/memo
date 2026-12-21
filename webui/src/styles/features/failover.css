@@ -1,0 +1,160 @@
+/* Provider failover: global fallback chain, combos and provider health */
+.combo-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+  cursor: pointer;
+}
+
+.combo-chip select {
+  max-width: 132px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  appearance: none;
+  padding-right: 2px;
+}
+
+.combo-chip select:hover {
+  color: var(--fg);
+}
+
+.combo-chip select:focus {
+  outline: none;
+}
+
+.combo-chip select option {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.failover-composer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 auto 8px;
+  max-width: 760px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.failover-composer svg {
+  color: var(--faint);
+  flex: none;
+}
+
+
+.failover-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.failover-entry {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.failover-entry-index {
+  color: var(--faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.failover-entry select {
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.failover-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.failover-combo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.failover-combo {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+
+.failover-combo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.failover-combo-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.failover-combo-name .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.failover-combo-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.failover-resilience {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.failover-resilience:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 720px) {
+  .failover-entry {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+
+  .failover-entry select:nth-of-type(2) {
+    grid-column: 2 / 3;
+  }
+}

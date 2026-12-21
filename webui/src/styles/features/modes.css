@@ -1,0 +1,302 @@
+/* Modes: task-mode picker, mode chips under the prompt box, and the Settings manager */
+
+.prompt-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.prompt-mode-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0 4px 8px;
+  padding: 3px 5px 3px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.prompt-mode-tag svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.prompt-mode-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-mode-tag button {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.prompt-mode-tag button:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.task-mode-chip {
+  cursor: pointer;
+}
+
+.task-mode-chip select {
+  max-width: 92px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  appearance: none;
+  padding-right: 2px;
+}
+
+.task-mode-chip select:hover {
+  color: var(--fg);
+}
+
+.task-mode-chip select:focus {
+  outline: none;
+}
+
+.task-mode-chip select option {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.prompt-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.mode-block {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 21px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+  overflow: hidden;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.mode-block:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+}
+
+.mode-block.active {
+  border-color: var(--faint);
+  background: var(--surface-3);
+}
+
+.mode-block-main {
+  min-width: 0;
+  max-width: 150px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mode-block:hover .mode-block-main,
+.mode-block.active .mode-block-main {
+  color: var(--fg);
+}
+
+.mode-pin {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s, background 0.12s;
+}
+
+.mode-block:hover .mode-pin,
+.mode-block.pinned .mode-pin,
+.mode-block.active .mode-pin {
+  opacity: 1;
+}
+
+.mode-pin:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.mode-block.pinned .mode-pin {
+  color: var(--fg);
+}
+
+/* Settings -> Modes */
+
+.mode-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mode-empty > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.mode-empty > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.mode-empty strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.mode-empty .hint {
+  margin: 3px 0 0;
+}
+
+.mode-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mode-instructions {
+  min-height: 150px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.mode-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mode-settings-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.mode-pin-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.mode-pin-btn:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.mode-pin-btn.active {
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+  color: var(--fg);
+}
+
+.mode-settings-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.mode-settings-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.mode-settings-main p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.mode-settings-agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.mode-settings-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mode-settings-actions .icon-btn.danger:hover {
+  color: var(--danger);
+}
+
+@media (max-width: 620px) {
+  .mode-settings-row {
+    flex-wrap: wrap;
+  }
+
+  .mode-settings-actions {
+    margin-left: 35px;
+  }
+}
