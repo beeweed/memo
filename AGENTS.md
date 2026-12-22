@@ -2442,9 +2442,13 @@ Single source of truth for one session's view.
 
 ### Settings
 
-`/settings` is a page with a left rail: **Models**, **Preferences**, **Context**, **Retries**, **Memory**, **Search**,
-**Connectors**, **MCP**, **ACP**, **ACP agents**, **Data**, **About** (`?tab=<name>` deep-links to one,
-`SettingsTab` + `SETTINGS_TABS` are the allow-list). **ACP agents** is the external-agent catalogue from
+`/settings` is a page with a grouped left rail (`?tab=<name>` deep-links to one, `SettingsTab` +
+`SETTINGS_TABS` are the allow-list). Groups, in order:
+**Models**, **Modes**, **Preferences**, **Custom instructions** · **Context**, **Memory** ·
+**Retries**, **Failover** · **Search** · **Connectors**, **MCP**, **ACP**, **ACP agents** ·
+**Voice** · **Storage**, **Backup**, **Data** · **About**. The groups are data (`settingsNavGroups`) rendered
+with hairline dividers; keep the order, add a new tab to its group instead of the end of the list.
+**ACP agents** is the external-agent catalogue from
 §6.20. Connectors stores the Composio API key, Composio user id and the global "Allow sub-agents to use
 connected apps" switch, and links to `/connectors`; the key is masked after saving and "Remove key" clears it.
 Models lists
@@ -2526,9 +2530,13 @@ primary button `#ededed`, muted text `#a1a1a1`, faint text `#808080`. Type is Ge
 indicator, the user-prompt truncation fade, and the composer abort button's pastel mesh pebble. Subtle
 borders, tight radii, small type. The shell is a 52px icon rail; clicking empty rail space or the
 bottom sidebar button expands a chat-history sidebar (`Sidebar.tsx`, default 284px, resizable
-220–520px via its right-edge handle, collapsed again from its footer or the `×`). The rail exposes
-Memory, Knowledge, Skills, Sub-agents, Custom agents, Artifacts, Slides, Designs, Archive and
-Settings. The workspace and model pickers are centered overlays (`.picker-overlay` / `.picker-shell`).
+220–520px via its right-edge handle, collapsed again from its footer or the `×`). The rail exposes the
+same grouped tool list in both states (one `navGroups` array in `Sidebar.tsx`, rendered as icons with
+tooltips when collapsed and as labelled rows when expanded, with a hairline `.rail-divider` /
+`.sidebar-nav-divider` between groups): Memory, Knowledge, Skills · Custom agents, Sub-agents,
+Multi-agent · Automations · Artifacts, Slides, Design · Channels · Connectors, MCP, then Archive and
+Settings. Do not add a new destination outside a group.
+The workspace and model pickers are centered overlays (`.picker-overlay` / `.picker-shell`).
 
 `--ui-scale` scales the whole `.app` with CSS `zoom`: `1` below 1280px, then `1.08` / `1.14` / `1.18`
 at 1280 / 1600 / 1920, and `1.3` at 2560. Keep `.app` at `width/height: 100%` — `zoom` already divides

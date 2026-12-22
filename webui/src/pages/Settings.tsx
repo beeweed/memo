@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, formatPrice, formatTokens } from "../lib/api.ts";
 import { McpIcon } from "../components/McpIcon.tsx";
@@ -19,6 +19,7 @@ import type {
 import {
   ArchiveRestore,
   ArrowLeft,
+  ArrowLeftRight,
   BookOpen,
   Bot,
   Brain,
@@ -725,13 +726,13 @@ type SettingsTab =
 
 const SETTINGS_TABS: SettingsTab[] = [
   "models",
+  "modes",
   "preferences",
+  "instructions",
   "context",
+  "memory",
   "retries",
   "failover",
-  "modes",
-  "instructions",
-  "memory",
   "search",
   "connectors",
   "mcp",
@@ -743,6 +744,13 @@ const SETTINGS_TABS: SettingsTab[] = [
   "data",
   "about",
 ];
+
+interface SettingsNavItem {
+  id: SettingsTab;
+  label: string;
+  icon: ReactNode;
+  count?: number;
+}
 
 export function SettingsPage({ onChanged }: Props) {
   const navigate = useNavigate();
@@ -1415,6 +1423,66 @@ export function SettingsPage({ onChanged }: Props) {
     setTimeout(() => setAcpCopied(null), 2000);
   };
 
+  const settingsNavGroups: { key: string; items: SettingsNavItem[] }[] = [
+    {
+      key: "model",
+      items: [
+        { id: "models", label: "Models", icon: <Layers size={17} />, count: providers.length },
+        { id: "modes", label: "Modes", icon: <Sparkles size={17} /> },
+        { id: "preferences", label: "Preferences", icon: <SlidersHorizontal size={17} /> },
+        { id: "instructions", label: "Custom instructions", icon: <ScrollText size={17} /> },
+      ],
+    },
+    {
+      key: "context",
+      items: [
+        { id: "context", label: "Context", icon: <Gauge size={17} /> },
+        { id: "memory", label: "Memory", icon: <Brain size={17} /> },
+      ],
+    },
+    {
+      key: "reliability",
+      items: [
+        { id: "retries", label: "Retries", icon: <RotateCcw size={17} /> },
+        { id: "failover", label: "Failover", icon: <ArrowLeftRight size={17} /> },
+      ],
+    },
+    {
+      key: "search",
+      items: [{ id: "search", label: "Search", icon: <Search size={17} /> }],
+    },
+    {
+      key: "integrations",
+      items: [
+        {
+          id: "connectors",
+          label: "Connectors",
+          icon: <Plug size={17} />,
+          count: connectorData?.connectedCount,
+        },
+        { id: "mcp", label: "MCP", icon: <McpIcon size={19} />, count: mcpData?.counts.connected },
+        { id: "acp", label: "ACP", icon: <Cable size={17} /> },
+        { id: "acp-agents", label: "ACP agents", icon: <Bot size={17} /> },
+      ],
+    },
+    {
+      key: "voice",
+      items: [{ id: "voice", label: "Voice", icon: <Volume2 size={17} /> }],
+    },
+    {
+      key: "data",
+      items: [
+        { id: "storage", label: "Storage", icon: <HardDrive size={17} /> },
+        { id: "backup", label: "Backup", icon: <ArchiveRestore size={17} /> },
+        { id: "data", label: "Data", icon: <Database size={17} /> },
+      ],
+    },
+    {
+      key: "about",
+      items: [{ id: "about", label: "About", icon: <Info size={17} /> }],
+    },
+  ];
+
   return (
     <div className="page">
       <header className="page-topbar">
@@ -1424,101 +1492,29 @@ export function SettingsPage({ onChanged }: Props) {
         </button>
         <div className="page-heading">
           <h1>Settings</h1>
-          <p>Manage providers, models, keys, and reasoning.</p>
+          <p>Configure how Mythopus runs: models, context, integrations, and data.</p>
         </div>
       </header>
 
       <div className="settings-layout">
-        <nav className="settings-nav">
-          <div className="settings-nav-label">Settings</div>
-          <button className={`settings-nav-item${tab === "models" ? " active" : ""}`} onClick={() => setTab("models")}>
-            <Layers size={17} />
-            <span>Models</span>
-            <span className="settings-nav-count">{providers.length}</span>
-          </button>
-          <button className={`settings-nav-item${tab === "preferences" ? " active" : ""}`} onClick={() => setTab("preferences")}>
-            <SlidersHorizontal size={17} />
-            <span>Preferences</span>
-          </button>
-          <button className={`settings-nav-item${tab === "context" ? " active" : ""}`} onClick={() => setTab("context")}>
-            <Gauge size={17} />
-            <span>Context</span>
-          </button>
-          <button className={`settings-nav-item${tab === "retries" ? " active" : ""}`} onClick={() => setTab("retries")}>
-            <RotateCcw size={17} />
-            <span>Retries</span>
-          </button>
-          <button
-            className={`settings-nav-item${tab === "failover" ? " active" : ""}`}
-            onClick={() => setTab("failover")}
-          >
-            <Layers size={17} />
-            <span>Failover</span>
-          </button>
-          <button className={`settings-nav-item${tab === "modes" ? " active" : ""}`} onClick={() => setTab("modes")}>
-            <Sparkles size={17} />
-            <span>Modes</span>
-          </button>
-          <button
-            className={`settings-nav-item${tab === "instructions" ? " active" : ""}`}
-            onClick={() => setTab("instructions")}
-          >
-            <ScrollText size={17} />
-            <span>Custom instructions</span>
-          </button>
-          <button className={`settings-nav-item${tab === "memory" ? " active" : ""}`} onClick={() => setTab("memory")}>
-            <Brain size={17} />
-            <span>Memory</span>
-          </button>
-          <button className={`settings-nav-item${tab === "search" ? " active" : ""}`} onClick={() => setTab("search")}>
-            <Search size={17} />
-            <span>Search</span>
-          </button>
-          <button className={`settings-nav-item${tab === "connectors" ? " active" : ""}`} onClick={() => setTab("connectors")}>
-            <Plug size={17} />
-            <span>Connectors</span>
-            {connectorData?.connectedCount ? (
-              <span className="settings-nav-count">{connectorData.connectedCount}</span>
-            ) : null}
-          </button>
-          <button className={`settings-nav-item${tab === "mcp" ? " active" : ""}`} onClick={() => setTab("mcp")}>
-            <McpIcon size={19} />
-            <span>MCP</span>
-            {mcpData?.counts.connected ? (
-              <span className="settings-nav-count">{mcpData.counts.connected}</span>
-            ) : null}
-          </button>
-          <button className={`settings-nav-item${tab === "acp" ? " active" : ""}`} onClick={() => setTab("acp")}>
-            <Cable size={17} />
-            <span>ACP</span>
-          </button>
-          <button
-            className={`settings-nav-item${tab === "acp-agents" ? " active" : ""}`}
-            onClick={() => setTab("acp-agents")}
-          >
-            <Bot size={17} />
-            <span>ACP agents</span>
-          </button>
-          <button className={`settings-nav-item${tab === "voice" ? " active" : ""}`} onClick={() => setTab("voice")}>
-            <Volume2 size={17} />
-            <span>Voice</span>
-          </button>
-          <button className={`settings-nav-item${tab === "storage" ? " active" : ""}`} onClick={() => setTab("storage")}>
-            <HardDrive size={17} />
-            <span>Storage</span>
-          </button>
-          <button className={`settings-nav-item${tab === "backup" ? " active" : ""}`} onClick={() => setTab("backup")}>
-            <ArchiveRestore size={17} />
-            <span>Backup</span>
-          </button>
-          <button className={`settings-nav-item${tab === "data" ? " active" : ""}`} onClick={() => setTab("data")}>
-            <Database size={17} />
-            <span>Data</span>
-          </button>
-          <button className={`settings-nav-item${tab === "about" ? " active" : ""}`} onClick={() => setTab("about")}>
-            <Info size={17} />
-            <span>About</span>
-          </button>
+        <nav className="settings-nav" aria-label="Settings sections">
+          {settingsNavGroups.map((group, index) => (
+            <div className="settings-nav-group" key={group.key}>
+              {index > 0 && <span className="settings-nav-divider" aria-hidden="true" />}
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  className={`settings-nav-item${tab === item.id ? " active" : ""}`}
+                  onClick={() => setTab(item.id)}
+                  aria-current={tab === item.id ? "page" : undefined}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                  {item.count !== undefined ? <span className="settings-nav-count">{item.count}</span> : null}
+                </button>
+              ))}
+            </div>
+          ))}
           <div className="settings-nav-foot">
             <span>Mythopus</span>
             <span>{providers.length} providers</span>
