@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Profile, SessionSummary, SettingsResponse } from "../lib/types.ts";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import { useProfileRestart } from "../lib/useProfileRestart.tsx";
 import { useResizable, SIDEBAR_WIDTH_DEFAULTS, SIDEBAR_WIDTH_KEYS } from "../lib/useResizable.ts";
 import { ChatMenu } from "./ChatMenu.tsx";
@@ -492,11 +493,16 @@ export function Sidebar({ sessions, settings, profiles, activeProfile, refreshPr
           ))}
         </nav>
 
-        <div className="sidebar-section">
-          <span>Tasks</span>
-          <span className="sidebar-section-shine" aria-hidden="true">
-            Tasks
-          </span>
+        <div className="sidebar-section-row">
+          <div className="sidebar-section">
+            <span>Tasks</span>
+            <span className="sidebar-section-shine" aria-hidden="true">
+              Tasks
+            </span>
+          </div>
+          {activeSessions.length > 0 && (
+            <span className="version-badge sidebar-section-count">{plural(activeSessions.length, "task")}</span>
+          )}
         </div>
         <div className="session-list">
           {activeSessions.length === 0 && <div className="empty">No chats yet</div>}
