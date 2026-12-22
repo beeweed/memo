@@ -29,11 +29,47 @@ export interface Attachment {
   isDirectory?: boolean;
 }
 
+/** One item attached to a message with the `/` palette. */
+export type PromptContextKind =
+  | "instruction"
+  | "skill"
+  | "memory"
+  | "subagent"
+  | "knowledge"
+  | "mcp"
+  | "connector";
+
+export interface PromptContextItem {
+  kind: PromptContextKind;
+  id: string;
+  name: string;
+  description: string;
+  logoUrl?: string | null;
+  hint?: string | null;
+}
+
+export interface PromptContextSelection {
+  kind: PromptContextKind;
+  id: string;
+}
+
+export interface PromptContextGroup {
+  kind: PromptContextKind;
+  label: string;
+  items: PromptContextItem[];
+}
+
+export interface PromptContextResponse {
+  groups: PromptContextGroup[];
+  count: number;
+}
+
 export interface QueuedPrompt {
   id: string;
   text: string;
   attachments: Attachment[];
   createdAt: number;
+  context?: PromptContextItem[];
 }
 
 export interface AttachedFile {
@@ -187,6 +223,8 @@ export interface MessageView {
   createdAt: number;
   endedAt?: number;
   attachments?: Attachment[];
+  /** Context attached with the `/` palette, shown as chips above the prompt. */
+  context?: PromptContextItem[];
   toolCalls?: ToolCallView[];
   /** Set on a user-role message another team agent sent. */
   fromAgentId?: string;
@@ -1329,6 +1367,8 @@ export interface Automation {
   workspace: string;
   trigger: ScheduleTrigger;
   webhook: ScheduleWebhook | null;
+  /** Context attached to the prompt with the `/` palette; resolved when a run starts. */
+  context: PromptContextSelection[];
   maxRuntimeMinutes: number;
   nextRunAt: number | null;
   lastRunAt: number | null;
@@ -1369,6 +1409,7 @@ export interface AutomationDraft {
   workspace: string;
   trigger: ScheduleTrigger;
   webhook: ScheduleWebhook | null;
+  context: PromptContextSelection[];
   maxRuntimeMinutes: number;
 }
 
@@ -1531,4 +1572,75 @@ export interface ChannelDraft {
   providerId?: string | null;
   modelId?: string | null;
   enabled?: boolean;
+}
+
+export interface InstructionRecord {
+  id: string;
+  name: string;
+  description: string;
+  instructions: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface InstructionsResponse {
+  instructions: InstructionRecord[];
+  dir: string;
+  registryFile: string;
+  count: number;
+}
+
+export type StorageCategoryId =
+  | "database"
+  | "uploads"
+  | "attached-files"
+  | "cache"
+  | "logs"
+  | "artifacts"
+  | "slides"
+  | "designs"
+  | "knowledge"
+  | "memory"
+  | "skills"
+  | "sub-agents"
+  | "custom-agents"
+  | "acp-agents"
+  | "channels"
+  | "voice"
+  | "todos"
+  | "modes"
+  | "instructions"
+  | "lsp"
+  | "other";
+
+export interface StorageCategory {
+  id: StorageCategoryId;
+  label: string;
+  description: string;
+  bytes: number;
+  files: number;
+  clearable: boolean;
+  clearKey?: string;
+}
+
+export interface StorageProfileUsage {
+  id: string;
+  name: string;
+  path: string;
+  bytes: number;
+  files: number;
+  active: boolean;
+}
+
+export interface StorageOverview {
+  basePath: string;
+  profileId: string;
+  totalBytes: number;
+  totalFiles: number;
+  diskFreeBytes: number | null;
+  diskTotalBytes: number | null;
+  categories: StorageCategory[];
+  profiles: StorageProfileUsage[];
+  sharedBytes: number;
+  sharedFiles: number;
 }

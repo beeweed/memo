@@ -4,6 +4,7 @@ import type {
   ContextLast,
   FailoverStateView,
   MessageView,
+  PromptContextItem,
   QueuedPrompt,
   RetryAttempt,
   RetryNotice,
@@ -66,6 +67,8 @@ export class SessionStream {
   contextAction: "compaction" | "sliding" | null = null;
   contextLast: ContextLast | null = null;
   retryNotice: RetryNotice | null = null;
+  /** `/` context chips that arrived before their user message. */
+  private pendingContext: PromptContextItem[] = [];
   /** Every retry in the current turn, oldest first. */
   retryHistory: RetryAttempt[] = [];
   /** Combo/fallback state for the current turn. */
@@ -127,6 +130,7 @@ export class SessionStream {
   }
 
   private applySnapshot(meta: SessionMeta, messages: MessageView[], lastSeq: number) {
+    this.pendingContext = [];
     this.messages = messages;
     this.lastSeq = lastSeq;
     this.status = meta.status;
@@ -306,10 +310,16 @@ export class SessionStream {
       case "title":
         this.title = payload.title;
         break;
+      case "context_attachment": {
+        this.pendingContext = Array.isArray(payload.items) ? (payload.items as PromptContextItem[]) : [];
+        break;
+      }
       case "user_message": {
         this.retryNotice = null;
         this.retryHistory = [];
         this.failover = null;
+        const context = this.pendingContext;
+        this.pendingContext = [];
         const message: MessageView = {
           id: payload.messageId,
           role: "user",
@@ -317,6 +327,7 @@ export class SessionStream {
           done: true,
           createdAt: ev.ts,
           attachments: payload.attachments ?? [],
+          ...(context.length ? { context } : {}),
         };
         this.messages = [...this.messages, message];
         this.byId.set(message.id, message);

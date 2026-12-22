@@ -20,6 +20,7 @@ import type {
   SubAgentRunSummary,
   MemoryAgentStatus,
   Mode,
+  PromptContextSelection,
   TaskMode,
   TeamAgentStatus,
   TeamChatView,
@@ -255,13 +256,15 @@ export function Chat({ id, embedded = false, settings, onOpenSettings, refreshSe
     if (embedded) return;
     // StrictMode double-invokes effects, so the handoff must be one-shot.
     if (drafted.current) return;
-    const draft = (location.state as { draft?: string; attachments?: Attachment[] } | null) ?? null;
-    if (!draft?.draft && !draft?.attachments?.length) return;
+    const draft =
+      (location.state as { draft?: string; attachments?: Attachment[]; context?: PromptContextSelection[] } | null) ??
+      null;
+    if (!draft?.draft && !draft?.attachments?.length && !draft?.context?.length) return;
     drafted.current = true;
     navigate(location.pathname, { replace: true, state: null });
     void (async () => {
       try {
-        await api.sendMessage(id, draft.draft ?? "", draft.attachments ?? []);
+        await api.sendMessage(id, draft.draft ?? "", draft.attachments ?? [], draft.context ?? []);
         setText("");
         clearDraft(draftKey);
         refreshSessions();
@@ -309,7 +312,7 @@ export function Chat({ id, embedded = false, settings, onOpenSettings, refreshSe
         ? (settings?.context?.slidingThreshold ?? 99)
         : null;
 
-  const send = async (value: string, attachments: Attachment[]) => {
+  const send = async (value: string, attachments: Attachment[], context: PromptContextSelection[] = []) => {
     if (!id) return;
     setError(null);
     try {
@@ -324,7 +327,7 @@ export function Chat({ id, embedded = false, settings, onOpenSettings, refreshSe
         }
         refreshTeam();
       } else {
-        await api.sendMessage(id, value, attachments);
+        await api.sendMessage(id, value, attachments, context);
       }
       setText("");
       clearDraft(draftKey);
@@ -945,6 +948,7 @@ export function Chat({ id, embedded = false, settings, onOpenSettings, refreshSe
             onPinMode={isTeamChat ? undefined : (mode) => void pinMode(mode)}
             onOpenSettings={onOpenSettings}
             uploadSession={activeSessionId}
+            contextPalette={!isTeamChat}
             placeholder={
               isTeamChat
                 ? `Message ${activeAgentSummary?.name ?? "a team agent"}…`

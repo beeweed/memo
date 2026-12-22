@@ -89,6 +89,8 @@ export const datadir = {
   customAgentsFile: join(DATA_DIR, "custom-agent", "custom-agent.json"),
   modes: join(DATA_DIR, "modes"),
   modesFile: join(DATA_DIR, "modes", "modes.json"),
+  instructions: join(DATA_DIR, "instructions"),
+  instructionsFile: join(DATA_DIR, "instructions", "instructions.json"),
   composioCacheFile: join(DATA_DIR, "cache", "composio-toolkits.json"),
   lsp: join(DATA_DIR, "lsp"),
   lspFile: join(DATA_DIR, "lsp", "lsp.json"),
@@ -184,6 +186,7 @@ export function ensureDatadir(): void {
     datadir.acpOutput,
     datadir.customAgents,
     datadir.modes,
+    datadir.instructions,
     datadir.lsp,
   ]) {
     mkdirSync(dir, { recursive: true });

@@ -17,6 +17,7 @@ import type {
   Settings,
 } from "../lib/types.ts";
 import {
+  ArchiveRestore,
   ArrowLeft,
   BookOpen,
   Bot,
@@ -28,6 +29,7 @@ import {
   ExternalLink,
   FileJson,
   Gauge,
+  HardDrive,
   Info,
   Layers,
   Loader2,
@@ -36,6 +38,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  ScrollText,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -47,6 +50,8 @@ import {
 import { AcpAgentsSettings } from "../components/AcpAgentsSettings.tsx";
 import { FailoverSettings } from "../components/FailoverSettings.tsx";
 import { ModesSettings } from "../components/ModesSettings.tsx";
+import { InstructionsSettings } from "../components/InstructionsSettings.tsx";
+import { BackupSettings, StorageSettings } from "../components/StorageSettings.tsx";
 import { VoiceSettingsPanel } from "../components/VoiceSettings.tsx";
 import { WorkspacePicker } from "../components/WorkspacePicker.tsx";
 import { copyText } from "../lib/clipboard.ts";
@@ -697,6 +702,7 @@ type SettingsTab =
   | "retries"
   | "failover"
   | "modes"
+  | "instructions"
   | "memory"
   | "search"
   | "connectors"
@@ -704,6 +710,8 @@ type SettingsTab =
   | "acp"
   | "acp-agents"
   | "voice"
+  | "storage"
+  | "backup"
   | "data"
   | "about";
 
@@ -714,6 +722,7 @@ const SETTINGS_TABS: SettingsTab[] = [
   "retries",
   "failover",
   "modes",
+  "instructions",
   "memory",
   "search",
   "connectors",
@@ -721,6 +730,8 @@ const SETTINGS_TABS: SettingsTab[] = [
   "acp",
   "acp-agents",
   "voice",
+  "storage",
+  "backup",
   "data",
   "about",
 ];
@@ -1443,6 +1454,13 @@ export function SettingsPage({ onChanged }: Props) {
             <Sparkles size={17} />
             <span>Modes</span>
           </button>
+          <button
+            className={`settings-nav-item${tab === "instructions" ? " active" : ""}`}
+            onClick={() => setTab("instructions")}
+          >
+            <ScrollText size={17} />
+            <span>Custom instructions</span>
+          </button>
           <button className={`settings-nav-item${tab === "memory" ? " active" : ""}`} onClick={() => setTab("memory")}>
             <Brain size={17} />
             <span>Memory</span>
@@ -1479,6 +1497,14 @@ export function SettingsPage({ onChanged }: Props) {
           <button className={`settings-nav-item${tab === "voice" ? " active" : ""}`} onClick={() => setTab("voice")}>
             <Volume2 size={17} />
             <span>Voice</span>
+          </button>
+          <button className={`settings-nav-item${tab === "storage" ? " active" : ""}`} onClick={() => setTab("storage")}>
+            <HardDrive size={17} />
+            <span>Storage</span>
+          </button>
+          <button className={`settings-nav-item${tab === "backup" ? " active" : ""}`} onClick={() => setTab("backup")}>
+            <ArchiveRestore size={17} />
+            <span>Backup</span>
           </button>
           <button className={`settings-nav-item${tab === "data" ? " active" : ""}`} onClick={() => setTab("data")}>
             <Database size={17} />
@@ -2726,6 +2752,9 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "failover" && <FailoverSettings providers={providers} />}
           {tab === "modes" && <ModesSettings />}
+          {tab === "instructions" && <InstructionsSettings />}
+          {tab === "storage" && <StorageSettings />}
+          {tab === "backup" && <BackupSettings />}
           {tab === "acp-agents" && <AcpAgentsSettings />}
           {tab === "voice" && <VoiceSettingsPanel />}
 

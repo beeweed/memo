@@ -21,6 +21,7 @@ interface ScheduleRow {
   workspace: string;
   trigger_json: string;
   webhook_json: string | null;
+  context_json: string | null;
   max_runtime_minutes: number;
   next_run_at: number | null;
   last_run_at: number | null;
@@ -79,6 +80,7 @@ function scheduleFromRow(row: ScheduleRow): ScheduleRecord {
       endAt: null,
     }),
     webhook: parseJson<WebhookConfig | null>(row.webhook_json, null),
+    context: parseJson(row.context_json, []),
     maxRuntimeMinutes: row.max_runtime_minutes ?? 60,
     nextRunAt: row.next_run_at,
     lastRunAt: row.last_run_at,
@@ -117,6 +119,7 @@ export interface SchedulePatch {
   workspace?: string;
   trigger?: NormalTrigger;
   webhook?: WebhookConfig | null;
+  context?: ScheduleRecord["context"];
   maxRuntimeMinutes?: number;
   nextRunAt?: number | null;
   lastRunAt?: number | null;
@@ -135,6 +138,7 @@ const COLUMNS: Record<keyof SchedulePatch, string> = {
   workspace: "workspace",
   trigger: "trigger_json",
   webhook: "webhook_json",
+  context: "context_json",
   maxRuntimeMinutes: "max_runtime_minutes",
   nextRunAt: "next_run_at",
   lastRunAt: "last_run_at",
@@ -147,6 +151,7 @@ function encode(key: keyof SchedulePatch, value: unknown): unknown {
   if (key === "enabled") return value ? 1 : 0;
   if (key === "trigger") return JSON.stringify(value ?? null);
   if (key === "webhook") return value ? JSON.stringify(value) : null;
+  if (key === "context") return Array.isArray(value) && value.length ? JSON.stringify(value) : null;
   return value ?? null;
 }
 
@@ -165,8 +170,9 @@ export const scheduleStore = {
     await db.exec(
       `INSERT INTO schedules(
          id, name, description, prompt, method, enabled, agent, workspace, trigger_json, webhook_json,
-         max_runtime_minutes, next_run_at, last_run_at, last_status, last_error, run_count, created_at, updated_at
-       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         context_json, max_runtime_minutes, next_run_at, last_run_at, last_status, last_error, run_count,
+         created_at, updated_at
+       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         record.id,
         record.name,
@@ -178,6 +184,7 @@ export const scheduleStore = {
         record.workspace,
         JSON.stringify(record.trigger),
         record.webhook ? JSON.stringify(record.webhook) : null,
+        record.context.length ? JSON.stringify(record.context) : null,
         record.maxRuntimeMinutes,
         record.nextRunAt,
         record.lastRunAt,

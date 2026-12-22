@@ -29,6 +29,7 @@ import { requestOpenSubAgent } from "../lib/subAgentBus.ts";
 import { requestOpenAcpRun } from "../lib/acpBus.ts";
 import { AcpLogo } from "./AcpLogo.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { PromptContextIcon } from "./PromptContext.tsx";
 import { RetryHistoryNote } from "./RetryStatus.tsx";
 import { GenerativeUi } from "./GenerativeUi.tsx";
 import { splitGenerativeSegments } from "../lib/generative-ui/segments.ts";
@@ -976,6 +977,17 @@ const UserMessage = memo(function UserMessage({ message }: { message: MessageVie
         {message.fromName && (
           <div className="team-message-from">
             <Bot size={11} aria-hidden="true" /> From {message.fromName}
+          </div>
+        )}
+        {message.context && message.context.length > 0 && (
+          <div className="pc-chips user-prompt-context">
+            {message.context.map((item) => (
+              <span key={`${item.kind}:${item.id}`} className="pc-chip" title={item.description || item.name}>
+                <PromptContextIcon item={item} size={12} />
+                <span className="pc-chip-name">{item.name}</span>
+                <span className="pc-chip-kind">{item.kind}</span>
+              </span>
+            ))}
           </div>
         )}
         <div

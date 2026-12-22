@@ -314,7 +314,12 @@ test("running a schedule creates a chat and records the failure when no model is
   assert.equal(finished?.status, "error");
   assert.match(finished?.error ?? "", /No model configured/);
 
-  const session = await repo.getSession(run.sessionId!);
+  // The run row is finalized before the session's own status write lands, so poll for both.
+  let session = await repo.getSession(run.sessionId!);
+  for (let attempt = 0; attempt < 100 && session?.status === "running"; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    session = await repo.getSession(run.sessionId!);
+  }
   assert.equal(session?.schedule_id, created.id);
   assert.equal(session?.status, "error");
   assert.equal(scheduleManager.activeRun(created.id), null);

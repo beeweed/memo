@@ -161,14 +161,19 @@ sessionsRouter.get("/:id/events", async (req, res, next) => {
 
 sessionsRouter.post("/:id/messages", async (req, res, next) => {
   try {
-    const { text, attachments } = req.body ?? {};
+    const { text, attachments, context } = req.body ?? {};
     if (typeof text !== "string" || !text.trim()) return res.status(400).json({ error: "text is required" });
     const session = await manager.getOrLoad(req.params.id);
     if (!session) return res.status(404).json({ error: "Session not found" });
     for (const a of (attachments ?? []) as Attachment[]) {
       if (a?.path && !a.isDirectory) await ensureDir(a.path.replace(/[\\/][^\\/]*$/, ""));
     }
-    const result = await manager.start(req.params.id, text, (attachments ?? []) as Attachment[]);
+    const result = await manager.start(
+      req.params.id,
+      text,
+      (attachments ?? []) as Attachment[],
+      Array.isArray(context) ? context : undefined,
+    );
     res.json({ ok: true, ...result });
   } catch (err) {
     next(err);

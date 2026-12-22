@@ -64,7 +64,7 @@ npm run dev                     # backend, tsx watch (does not start the UI)
 npm start                       # backend, no watch
 cd webui && npm run dev         # UI dev server on :2000 with /api proxy
 
-npm test                        # tool + modes + task modes + terminal + custom-agent + context + failover + retry + composio + mcp + acp + search + scrape + memory + knowledge + teams (incl. CEO + prompts) + schedules + daemon + voice + channels + profiles + datadir + session suite  (488 tests)
+npm test                        # tool + modes + task modes + terminal + custom-agent + context + failover + retry + composio + mcp + acp + search + scrape + memory + knowledge + teams (incl. CEO + prompts) + schedules + daemon + voice + channels + profiles + storage + instructions + prompt context + datadir + session suite  (508 tests)
 npm run acp                     # ACP agent over stdio (same as `npx --yes mythopus`)
 
 npm run daemon -- start         # supervisor + server detached (survives terminal close / crash / reboot)
@@ -274,6 +274,12 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
 │   │   ├── store.ts           ← modes.json CRUD, one pinned mode, custom-agent validation
 │   │   ├── prompt.ts          ← modeContextText(): the instructions injected when a mode activates
 │   │   └── modes.test.ts      ← CRUD, pinning, agent validation, session activation, replay
+│   ├── instructions/index.ts  ← custom-instructions registry (.mythopus/instructions/instructions.json) + CRUD
+│   ├── promptcontext/index.ts ← `/` context selections → catalogue, prompt text and event payload
+│   ├── storage/
+│   │   ├── zip.ts             ← dependency-free ZIP writer/reader (store method, CRC32)
+│   │   ├── index.ts           ← storageOverview, clearStorage, createBackup, stageRestore, wipeData
+│   │   └── storage.test.ts    ← categories, cleanup, backup round-trip, restore staging, wipe
 │   ├── memory/index.ts        ← memory.json registry, built-in MEMORY/USER/SOUL/TEMP-MEMORY, first-request context
 │   ├── memory/agent/          ← background memory agent: settings, prompt, ReAct runner, run buffer, per-chat idle timer
 │   ├── knowledge/index.ts     ← knowledge.json registry, entry folders + KNOWLEDGE.md guides, upload/docs/curl/text
@@ -295,7 +301,8 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
 │   │   ├── retryState.test.ts ← replay, success, retry message_end, turn reset and live remaining time
 │   │   ├── session.ts         ← AgentSession: seq, RAM buffer, delta coalescing, queue, abort, snapshot
 │   │   ├── manager.ts         ← lifecycle: create/start/abort/delete, snapshot, flush, crash recovery
-│   │   └── bus.ts             ← global EventEmitter feeding the sidebar WS
+│   │   ├── bus.ts             ← global EventEmitter feeding the sidebar WS
+│   │   └── contextAttachment.test.ts ← `/` context: one event, replayed into the request, clean without context
 │   ├── terminal/
 │   │   └── index.ts           ← persistent PTY-backed shell sessions (script + external stty resize, idle reaper)
 │   ├── tools/
@@ -309,8 +316,10 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
 │   │   ├── terminal.ts        ← `/api/terminal` WebSocket bridge (input, resize, restart, output replay)
 │   │   ├── sse.ts             ← per-session SSE with replay (?after= / Last-Event-ID) + `reset`
 │   │   ├── fsutil.ts          ← directory listing / path validation helpers
-│   │   └── routes/{sessions,providers,models,settings,fs,uploads,skills,artifacts,slides,designs,subagents,customAgents,connectors,mcp,memory,knowledge,teams,ceos,automations,automationHooks,channels,workspace,browser,profiles}.ts
+│   │   └── routes/{sessions,providers,models,settings,fs,uploads,skills,artifacts,slides,designs,subagents,customAgents,connectors,mcp,memory,knowledge,teams,ceos,automations,automationHooks,channels,workspace,browser,profiles,instructions,promptContext,storage}.ts
 │   │       profiles.ts        ← profile CRUD, activate/restart, logo serving
+│   │       promptContext.ts   ← `/` palette catalogue: instructions, skills, memory, sub-agents, knowledge, MCP, connectors
+│   │       storage.ts         ← storage overview, category cleanup, backup download, restore upload, delete-all
 │   │       automations.ts     ← schedule CRUD, run/stop/enable/duplicate/rotate/test, runs, preview
 │   │       voice.ts           ← voice status/settings, install/uninstall, server control, voices, preview, audio
 │   │       automationHooks.ts ← public webhook endpoint, mounted before express.json (raw body for HMAC)
@@ -399,7 +408,10 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
         │   ├── GenerativeUi.tsx ← lazy boundary: the OpenUI renderer chunk loads on the first program
         │   ├── GenerativeUiProgram.tsx ← parser + Renderer, error surface, clipboard, `@ToAssistant` → composer
         │   ├── Markdown.tsx   ← memoized markdown blocks (GFM, tables, task lists, highlight.js)
-        │   ├── PromptBox.tsx  ← composer: textarea, task-mode picker, mode blocks, add-file/folder menu, workspace + model pickers, provider-logo chip, send/stop/add-to-queue
+        │   ├── PromptBox.tsx  ← composer: textarea, task-mode picker, mode blocks, `/` context palette, add-file/folder menu, workspace + model pickers, provider-logo chip, send/stop/add-to-queue
+        │   ├── PromptContext.tsx ← `/` palette (searchable groups) + attached-context chips; PromptContextTextarea for other prompt boxes
+        │   ├── InstructionsSettings.tsx ← Settings → Custom instructions: list, search, create/edit/delete
+        │   ├── StorageSettings.tsx ← Settings → Storage (categories, cleanup, delete-all) and Settings → Backup (ZIP download/restore)
         │   ├── ChatSidePanel.tsx ← right rail + panel: Files, Browser, Attached files, Terminal, Artifacts, Slides, Design, Sub-agents
         │   ├── BrowserPanel.tsx ← browser-style URL preview: address bar, history, reload, proxied iframe, external tab
         │   ├── TerminalPanel.tsx ← xterm.js PTY terminal over `/api/terminal`, persistent per chat/workspace
@@ -1769,7 +1781,112 @@ so starting a new profile behaves like a fresh Mythopus start.
   read any file the user can read, including another profile's folder. Do not describe profiles as
   sandboxing or as hiding files from the agent.
 
+### 6.27 Prompt context and custom instructions (`src/promptcontext/`, `src/instructions/`)
+
+Typing `/` in a prompt box opens a palette that attaches context to **one** message instead of a whole
+chat. Nothing is global: the selection travels with that prompt, is rendered into the model input, and is
+stored in the event log so a refresh, a retry and an export keep it.
+
+* **Kinds** (`PromptContextKind`): `instruction`, `skill`, `memory`, `subagent`, `knowledge`, `mcp`,
+  `connector`. A selection is only `{kind, id}`; names, descriptions and logos are resolved from the live
+  stores on every request, so a renamed skill or a deleted memory file can never inject a stale label.
+* **Catalogue** — `GET /api/prompt-context` (`src/server/routes/promptContext.ts`) returns
+  `{groups: [{kind, label, items: [{kind, id, name, description, hint?, logoUrl?}]}], count}`. Sources:
+  custom instructions (all), `listSkills()`, memory files **excluding the four built-ins**, sub-agents,
+  knowledge entries, MCP servers (name + kind + description) and **connected** connectors only. An empty
+  group is still returned so the palette can say "nothing here yet".
+* **Rendering** (`src/promptcontext/index.ts`, `resolvePromptContext(selections)`): the model receives one
+  `[Attached context for this request]` block appended to the user's text, with a heading per kind and an
+  explicit note that the user attached it. Instructions, memory files and knowledge guides are inlined (memory and knowledge are
+  clipped, with an "omitted" note instead of silent truncation); skills are named with their absolute
+  `SKILL.md` path so the agent reads them on demand; sub-agents, MCP servers and connectors are named with
+  the instruction to use them (`call_sub_agents`, the `<server>__<tool>` tools, the connector's tools).
+  Unknown ids are dropped with a short note — a deleted item never fails a send.
+* **Transport.** `POST /api/sessions/:id/messages` and `POST /api/sessions/:id/continue` accept
+  `context: PromptContextSelection[]`. The manager resolves it **before** starting the run, stores the
+  rendered text on the queue item, and `Agent.run()` writes a `context_attachment` event
+  (`messageId`, `items`, `text`) immediately before the `user_message` of the same turn. The model input
+  is `user text + rendered block`; the transcript keeps the user's own text plus the chips.
+* **Replay.** `materialize()` attaches the chips to the following `user_message` (`MessageView.context`),
+  and `eventsToConversation()` re-appends the block so a retry, the summary agent and a forked chat see
+  exactly what the model saw. `SessionStream` keeps the chips from a live `context_attachment` in
+  `pendingContext` and moves them onto the next user message.
+* **Automations.** `schedules.context_json` stores the same selections; the editor's prompt box is a
+  `PromptContextTextarea`, and `scheduleManager` passes `schedule.context` to `sessionManager.start(...)`,
+  so a scheduled run carries its context exactly like a typed prompt.
+* **Not offered where it does not apply.** Team chats hide the palette (`contextPalette={!isTeamChat}`) —
+  agent-to-agent messages are not user prompts.
+* **Custom instructions** (`src/instructions/index.ts`): `.mythopus/instructions/instructions.json` with
+  `{id, name, description, instructions, createdAt, updatedAt}`. Name (≤80) and instructions are required,
+  names are unique case-insensitively, ids are `ins_<16 hex>`. CRUD is exposed at `/api/instructions`;
+  Settings → **Custom instructions** (`InstructionsSettings.tsx`) lists, searches, creates, edits and
+  deletes them. They are **not** injected automatically — they are attached with `/` (that is the
+  difference from memory files, which are sent with the first request).
+* **UI.** `PromptContext.tsx` exports `usePromptContextPalette()` (trigger detection, searchable two-step
+  menu, keyboard navigation, `selections` for the send), `PromptContextChips`, `PromptContextIcon` and
+  `PromptContextTextarea`. `PromptBox.tsx` renders the chips above the textarea, clears them after a
+  successful send, and passes `palette.selections` to `onSubmit`. `Messages.tsx` renders the chips inside
+  the user bubble; `QueuedPrompts.tsx` shows their icons. Styles: `styles/features/prompt-context.css`.
+
+### 6.28 Storage management and backup (`src/storage/`)
+
+Settings → **Storage** and Settings → **Backup** (also the profile menu) manage the installation on disk.
+Both work on the **whole installation**, not one profile.
+
+* **Overview** — `storageOverview()` walks `<datadir.basePath>` (the datadir, `profiles/`,
+  `profile-assets/`, `profiles.json`) and returns `{basePath, profileId, totalBytes, totalFiles,
+  diskFreeBytes, diskTotalBytes, sharedBytes, categories[], profiles[]}`. Categories are
+  `database`, `uploads`, `attached-files`, `cache`, `logs`, `artifacts`, `slides`, `designs`,
+  `knowledge`, `memory`, `skills`, `sub-agents`, `custom-agents`, `acp-agents`, `channels`, `voice`,
+  `todos`, `modes`, `instructions`, `lsp`, `other`. Each category measures the same folder in **every**
+  profile and sums it, so the numbers match what a cleanup touches.
+* **Cleanup** — only categories with a `clearKey` can be cleared: `cache`, `logs`, `uploads`,
+  `attached-files`, `todos`, `channels`, `lsp`, `sub-agent-output`, `acp-agent-output` and
+  `voice-audio` (generated clips). `POST /api/storage/clear {category}` deletes that
+  category in the base datadir **and** in every `profiles/<id>/` tree and returns the freed bytes plus a
+  fresh overview. A file another process still holds (Windows) is logged and skipped instead of failing
+  the whole cleanup. Chats, memory, knowledge, artifacts, skills, instructions, modes and settings are never
+  clearable; `clearable: false` is what the UI uses to render **Keep**.
+* **Backup** — `GET /api/storage/backup` streams
+  `mythopus-backup-<timestamp>.zip` built by `src/storage/zip.ts`, a dependency-free ZIP writer (store
+  method, CRC32, zip64-free) so nothing new has to be installed and Windows/macOS stay supported. The
+  archive holds the datadir relative to its root (`db/`, `profiles/`, `profile-assets/`,
+  `profiles.json`, `active-profile`, every store) and **skips** `logs/`, `cache/`, `voice/env/`,
+  `voice/audio/`, `daemon/` and `.part` files, which are rebuilt on demand — including inside
+  `profiles/<id>/` trees, because the skip test matches any path suffix. `PRAGMA wal_checkpoint(TRUNCATE)`
+  folds the WAL into the main database before the archive is built, so `-wal`/`-shm` never need to be
+  archived.
+* **Restore** — `POST /api/storage/restore` takes the raw ZIP body (`express.raw`, 512 MB cap), validates
+  every entry path (no absolute paths, no `..`), extracts to `<datadir.basePath>.restore-<ts>`, then
+  swaps: the current directory moves to `<datadir.basePath>.replaced-<ts>` and the staged tree takes its
+  place; if the second rename fails the original is moved back, so a failed swap never leaves the app
+  without data. `scheduleServerRestart()` then restarts the server (detached child outside the daemon, exit
+  inside it). The moved-aside folder is deliberately kept so a bad restore is recoverable by hand. The
+  UI polls `/api/health` and reloads Home when the server answers again.
+* **Delete all data** — `POST /api/storage/delete-all {confirm: "DELETE ALL DATA"}` empties the base
+  datadir (keeping `daemon/`), restarts the server and leaves a fresh installation. The exact phrase is
+  required in both the request and the UI field, and the UI warns to download a backup first.
+* **Rules.** Never delete a directory the user did not ask for, never follow a symlink out of the datadir,
+  keep the restore swap atomic (rename, not copy), and keep the moved-aside folder until the user removes
+  it. The routes live in `src/server/routes/storage.ts`; `wipeData()` and `stageRestore()` are only ever
+  called from there.
+
 ## 7. API reference
+
+### Prompt context, custom instructions, storage
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/prompt-context` | `/` palette catalogue: instructions, skills, memory, sub-agents, knowledge, MCP servers, connected connectors |
+| `GET` | `/api/instructions` | custom instructions + store paths |
+| `POST` | `/api/instructions` | create `{name, description?, instructions}` |
+| `PATCH` | `/api/instructions/:id` | update name/description/instructions |
+| `DELETE` | `/api/instructions/:id` | delete one instruction set |
+| `GET` | `/api/storage` | storage overview: categories, profiles, totals, disk free |
+| `POST` | `/api/storage/clear` | `{category}` → delete one disposable category in every profile |
+| `GET` | `/api/storage/backup` | download the whole installation as a ZIP |
+| `POST` | `/api/storage/restore` | upload a backup ZIP (raw body) → swap + restart |
+| `POST` | `/api/storage/delete-all` | `{confirm: "DELETE ALL DATA"}` → wipe every profile and restart |
 
 ### Channels
 
@@ -2380,6 +2497,7 @@ live inside `.app`, so they scale and remain centered with the rest of the UI.
 | `team_message` | `messageId`, `fromAgentId`, `fromName`, `text` — a message between team agents; renders as a "From <name>" bubble and replays into the conversation as `[Message from <name>]` |
 | `memory_context` | `messageId`, `text` — persistent memory appended to that user message in the model input; never rendered in the transcript |
 | `mode_context` | `messageId`, `modeId`, `modeName`, `text` — a user-created mode's instructions appended to that user message once when the mode activates; never rendered in the transcript |
+| `context_attachment` | `messageId`, `items` (`{kind, id, name, description?, meta?, logo?}[]`), `text` — the `/` palette selection attached to that message; the text goes into the model input, the items render as chips |
 | `message_start` | `messageId`, `role: "assistant"` |
 | `text_delta` | `messageId`, `text` |
 | `reasoning_delta` | `messageId`, `text` |
@@ -2433,7 +2551,7 @@ MCP settings live in the `mcp_settings` table (`sub_agent_access`), not in `sett
 ### Automated
 
 ```bash
-npm test            # 488 tests across src/datadir/**, src/tools/**, src/modes/**, src/agents/**, src/terminal/**, src/customagents/**, src/context/**,
+npm test            # 508 tests across src/datadir/**, src/tools/**, src/modes/**, src/agents/**, src/terminal/**, src/customagents/**, src/context/**,
                     # src/failover/**, src/retry/**, src/composio/**, src/mcp/**, src/acp/**, src/acpclient/**, src/search/**,
                     # src/scrape/**, src/memory/**
                     # (registry + background memory agent), src/knowledge/**, src/teams/** (types, chat,
@@ -2698,6 +2816,29 @@ app out, keep `discardPartial` honest, and keep the text-only adaptation for ima
 Settings tab, `types.ts`/`api.ts`/`stream.ts`, and `features/modes.css`. Keep Ask genuinely tool-free at
 both the spec and execution layers, keep Plan before mutation, keep one pinned mode, keep a mode tied to
 a real custom agent, and run `npm test` plus `npm run build`.
+
+**Changing prompt context or custom instructions** → `src/promptcontext/index.ts` (catalogue, rendering,
+selection validation), `src/instructions/index.ts` + `instructions.test.ts`, the `instructions`,
+`promptContext` and `sessions` routes (`context` on `/messages` and `/continue`), `src/session/*`
+(`QueuedMessage.context`, `context_attachment` event, `MessageView.context`, `materialize` +
+`eventsToConversation` replay, `contextAttachment.test.ts`), `src/schedules/*` (`context_json`,
+`normalizeScheduleInput`, `manager.execute`), `webui/src/components/PromptContext.tsx` (palette, chips,
+`PromptContextTextarea`), `PromptBox.tsx`, `Home.tsx`, `Chat.tsx` (`contextPalette`), `Messages.tsx`,
+`QueuedPrompts.tsx`, `pages/Automations.tsx`, `InstructionsSettings.tsx`, `lib/types.ts` / `lib/api.ts` /
+`lib/stream.ts` and `styles/features/prompt-context.css`. Keep the selection on one message only, keep the
+catalogue resolved at send time (never trust the client's label), keep the chips in the event log so replay
+and retry agree, and keep custom instructions opt-in (never injected automatically). Run `npm test` and
+`npm run build`.
+
+**Changing storage or backup** → `src/storage/zip.ts` (writer + reader, CRC32, no dependencies),
+`src/storage/index.ts` (`storageOverview`, `clearStorage`, `createBackup`, `stageRestore`, `wipeData`),
+`src/server/routes/storage.ts`, `src/server/lifecycle.ts` (`scheduleServerRestart`),
+`webui/src/components/StorageSettings.tsx`, the Settings tabs and the profile menu, `lib/api.ts` /
+`lib/types.ts` and `styles/features/prompt-context.css`. Keep the backup dependency-free, keep `logs/`,
+`cache/`, `voice/env/`, `voice/audio/` and `daemon/` out of the archive, keep only disposable categories
+clearable, keep the restore swap a rename that leaves `.replaced-<ts>` behind, and keep the
+`DELETE ALL DATA` confirmation phrase on both the route and the UI. Verify a real backup → restore round
+trip and a delete-all before shipping, then run `npm test` and `npm run build`.
 
 **Changing profiles** → `src/profiles/index.ts` (registry, active marker, logo decode/storage, per-profile
 data dirs, delete rules) and its test, `src/datadir/index.ts` (active-profile resolution and profile-scoped

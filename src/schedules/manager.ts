@@ -532,7 +532,7 @@ class ScheduleManager {
     poll.unref?.();
 
     try {
-      await sessionManager.start(sessionId, prompt);
+      await sessionManager.start(sessionId, prompt, [], schedule.context);
     } catch (err) {
       await finalize("error", (err as Error).message);
       return run;

@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { isAbsolute } from "node:path";
+import type { PromptContextSelection } from "../promptcontext/index.ts";
 import {
   formatInZone,
   isValidTimeZone,
@@ -107,6 +108,8 @@ export interface ScheduleRecord {
   workspace: string;
   trigger: NormalTrigger;
   webhook: WebhookConfig | null;
+  /** Context attached to the prompt with the `/` palette; resolved when a run starts. */
+  context: PromptContextSelection[];
   /** Abort a run that exceeds this many minutes; 0 = no limit. */
   maxRuntimeMinutes: number;
   nextRunAt: number | null;
@@ -150,6 +153,7 @@ export interface ScheduleInput {
   workspace: string;
   trigger: NormalTrigger;
   webhook: WebhookConfig | null;
+  context: PromptContextSelection[];
   maxRuntimeMinutes: number;
 }
 
@@ -286,6 +290,23 @@ export function normalizeTrigger(raw: unknown, now = Date.now()): NormalTrigger 
   return trigger;
 }
 
+/** Normalize the `/` context selections attached to a schedule. Unknown shapes are dropped. */
+export function normalizeScheduleContext(raw: unknown, fallback: PromptContextSelection[] = []): PromptContextSelection[] {
+  if (!Array.isArray(raw)) return fallback;
+  const seen = new Set<string>();
+  const items: PromptContextSelection[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const { kind, id } = entry as { kind?: unknown; id?: unknown };
+    if (typeof kind !== "string" || typeof id !== "string" || !id.trim()) continue;
+    const key = `${kind}:${id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push({ kind: kind as PromptContextSelection["kind"], id: id.trim() });
+  }
+  return items.slice(0, 40);
+}
+
 /** Validate and normalize a webhook configuration. Generates secrets that are missing. */
 export function normalizeWebhook(raw: unknown, existing: WebhookConfig | null = null): WebhookConfig {
   const input = (raw ?? {}) as Record<string, unknown>;
@@ -391,6 +412,7 @@ export function normalizeScheduleInput(raw: unknown, options: NormalizeScheduleO
     workspace: rawWorkspace,
     trigger,
     webhook,
+    context: normalizeScheduleContext(input.context, options.existing?.context ?? []),
     maxRuntimeMinutes: intInRange(input.maxRuntimeMinutes, 0, 1440, options.existing?.maxRuntimeMinutes ?? 60, "The run limit"),
   };
 }

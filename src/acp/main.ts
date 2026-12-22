@@ -60,6 +60,7 @@ const { ensureAttachedFilesStore } = await import("../attachments/index.ts");
 const { ensureMemoryStore } = await import("../memory/index.ts");
 const { ensureKnowledgeStore } = await import("../knowledge/index.ts");
 const { ensureConnectorsStore } = await import("../composio/store.ts");
+const { ensureInstructionStore } = await import("../instructions/index.ts");
 const { ensureSettings: ensureMcpSettings } = await import("../mcp/store.ts");
 const { refreshConnectedToolkits } = await import("../composio/tools.ts");
 const { refreshAllConnections: refreshMcpConnections, shutdownMcp } = await import("../mcp/manager.ts");
@@ -83,6 +84,7 @@ await Promise.all([
   ensureKnowledgeStore(),
   ensureConnectorsStore(),
   ensureMcpSettings(),
+  ensureInstructionStore(),
 ]);
 
 let runtime;

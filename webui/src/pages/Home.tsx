@@ -4,7 +4,15 @@ import { Bot } from "lucide-react";
 import { api } from "../lib/api.ts";
 import { isMobileInput } from "../lib/device.ts";
 import { clearDraft, homeDraftKey, usePersistentDraft } from "../lib/drafts.ts";
-import type { Attachment, Combo, CustomAgent, Mode, SettingsResponse, TaskMode } from "../lib/types.ts";
+import type {
+  Attachment,
+  Combo,
+  CustomAgent,
+  Mode,
+  PromptContextSelection,
+  SettingsResponse,
+  TaskMode,
+} from "../lib/types.ts";
 import { PromptBox } from "../components/PromptBox.tsx";
 
 interface Props {
@@ -56,8 +64,8 @@ export function Home({ settings, sidebarOpen, onOpenSettings, refreshSessions, r
   const provider = settings?.providers.find((p) => p.id === providerId) ?? null;
   const providerName = provider?.name ?? null;
 
-  const submit = async (value: string, attachments: Attachment[]) => {
-    if (!value && attachments.length === 0) return;
+  const submit = async (value: string, attachments: Attachment[], context: PromptContextSelection[] = []) => {
+    if (!value && attachments.length === 0 && context.length === 0) return;
     setBusy(true);
     setError(null);
     try {
@@ -72,7 +80,7 @@ export function Home({ settings, sidebarOpen, onOpenSettings, refreshSessions, r
       });
       clearDraft(draftKey);
       refreshSessions();
-      navigate(`/chat/session=${session.id}`, { state: { draft: value, attachments } });
+      navigate(`/chat/session=${session.id}`, { state: { draft: value, attachments, context } });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

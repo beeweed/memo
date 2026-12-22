@@ -116,6 +116,7 @@ export interface AgentRunSession {
     injectedContext?: string,
     meta?: { fromAgentId: string; fromName: string },
     modeContext?: { modeId: string; modeName: string; text: string },
+    context?: { items: import("../session/events.ts").PromptContextChip[]; text: string },
   ): string;
   /** Incoming agent-to-agent messages waiting to be appended after the next tool results. */
   takeNotifications?(): { fromAgentId: string; fromName: string; text: string }[];
@@ -185,7 +186,11 @@ export class Agent {
             ? { modeId: mode.id, modeName: mode.name, text: modeContextText(mode) }
             : undefined;
           if (modeContext) session.modeContextId = modeContext.modeId;
-          session.pushUserMessage(next.text, next.attachments, injected, next.meta, modeContext);
+          const context =
+            next.contextText?.trim() && next.context?.length
+              ? { items: next.context, text: next.contextText }
+              : undefined;
+          session.pushUserMessage(next.text, next.attachments, injected, next.meta, modeContext, context);
         }
         if (this.opts.autoTitle !== false && session.title === "New chat") {
           const title = next.text.replace(/\s+/g, " ").trim().slice(0, 70) || "New chat";

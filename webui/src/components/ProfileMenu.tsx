@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, ChevronUp, Info, Pencil, Plus, Settings, UserRound } from "lucide-react";
+import { ArchiveRestore, Check, ChevronUp, HardDrive, Info, Pencil, Plus, Settings, UserRound } from "lucide-react";
 import type { Profile } from "../lib/types.ts";
 import { ProfileAvatar } from "./ProfileAvatar.tsx";
 
@@ -190,6 +190,14 @@ export function ProfileMenu({ variant, profiles, activeProfile, onCreate, onEdit
           </button>
 
           <div className="profile-popover-sep" />
+          <button type="button" role="menuitem" className="profile-menu-item" onClick={() => go("/settings?tab=storage")}>
+            <HardDrive size={17} />
+            <span>Storage</span>
+          </button>
+          <button type="button" role="menuitem" className="profile-menu-item" onClick={() => go("/settings?tab=backup")}>
+            <ArchiveRestore size={17} />
+            <span>Backup</span>
+          </button>
           <button type="button" role="menuitem" className="profile-menu-item" onClick={() => go("/settings")}>
             <Settings size={17} />
             <span>Settings</span>

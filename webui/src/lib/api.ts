@@ -15,6 +15,11 @@ import type {
   AttachedPreview,
   Attachment,
   ContextRunSummary,
+  InstructionRecord,
+  InstructionsResponse,
+  PromptContextResponse,
+  PromptContextSelection,
+  StorageOverview,
   ConnectorAuthResponse,
   McpConnectResult,
   McpResponse,
@@ -145,10 +150,10 @@ export const api = {
     title?: string;
   }) => request<{ session: SessionMeta }>("/sessions", { method: "POST", body: JSON.stringify(body) }),
   snapshot: (id: string) => request<Snapshot>(`/sessions/${id}`),
-  sendMessage: (id: string, text: string, attachments: Attachment[] = []) =>
+  sendMessage: (id: string, text: string, attachments: Attachment[] = [], context: PromptContextSelection[] = []) =>
     request<{ ok: boolean; queued: boolean; queue?: QueuedPrompt[] }>(`/sessions/${id}/messages`, {
       method: "POST",
-      body: JSON.stringify({ text, attachments }),
+      body: JSON.stringify({ text, attachments, context }),
     }),
   abort: (id: string) => request<{ ok: boolean }>(`/sessions/${id}/abort`, { method: "POST" }),
   continueSession: (id: string) => request<{ ok: boolean }>(`/sessions/${id}/continue`, { method: "POST" }),
@@ -703,6 +708,36 @@ export const api = {
     request<{ nextRuns: number[] }>("/automations/preview", {
       method: "POST",
       body: JSON.stringify({ trigger, count }),
+    }),
+
+  promptContext: () => request<PromptContextResponse>("/prompt-context"),
+
+  instructions: () => request<InstructionsResponse>("/instructions"),
+  createInstruction: (body: { name: string; description?: string; instructions: string }) =>
+    request<{ instruction: InstructionRecord; instructions: InstructionRecord[] }>("/instructions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateInstruction: (id: string, body: { name?: string; description?: string; instructions?: string }) =>
+    request<{ instruction: InstructionRecord; instructions: InstructionRecord[] }>(
+      `/instructions/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: JSON.stringify(body) },
+    ),
+  deleteInstruction: (id: string) =>
+    request<{ deleted: boolean; instructions: InstructionRecord[] }>(`/instructions/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+
+  storage: () => request<StorageOverview>("/storage"),
+  clearStorage: (category: string, profileId?: string) =>
+    request<{ cleared: string[]; freedBytes: number; overview: StorageOverview }>("/storage/clear", {
+      method: "POST",
+      body: JSON.stringify({ category, profileId }),
+    }),
+  deleteAllData: (confirm: string) =>
+    request<{ ok: boolean; restarting: boolean }>("/storage/delete-all", {
+      method: "POST",
+      body: JSON.stringify({ confirm }),
     }),
 };
 

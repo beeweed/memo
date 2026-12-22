@@ -54,11 +54,22 @@ export interface Attachment {
   isDirectory?: boolean;
 }
 
+/** One `/` context chip, shown on the message and replayed from the event log. */
+export interface PromptContextChip {
+  kind: string;
+  id: string;
+  name: string;
+  description?: string;
+  logoUrl?: string | null;
+}
+
 export interface QueuedPrompt {
   id: string;
   text: string;
   attachments: Attachment[];
   createdAt: number;
+  /** Context attached with the `/` palette; kept so a pending prompt shows its chips. */
+  context?: PromptContextChip[];
 }
 
 export type ContextAction = "compaction" | "sliding";
@@ -92,6 +103,13 @@ export type AgentEvent =
       messageId: string;
       modeId: string;
       modeName: string;
+      text: string;
+    }
+  | {
+      /** Context the user attached to one message with the `/` palette. */
+      type: "context_attachment";
+      messageId: string;
+      items: PromptContextChip[];
       text: string;
     }
   | { type: "user_message"; messageId: string; text: string; attachments?: Attachment[] }
@@ -387,6 +405,8 @@ export interface MessageView {
   createdAt: number;
   endedAt?: number;
   attachments?: Attachment[];
+  /** Context attached with the `/` palette, shown as chips above the prompt. */
+  context?: PromptContextChip[];
   toolCalls?: ToolCallView[];
   /** Set on a user-role message that another team agent sent. */
   fromAgentId?: string;
@@ -426,6 +446,7 @@ export function eventsToConversation(events: { seq: number; type: string; data: 
     switch (ev.type) {
       case "memory_context":
       case "mode_context":
+      case "context_attachment":
         // Injected context is part of the user turn, not a message of its own.
         pendingInjected = `${pendingInjected}${pendingInjected ? "\n\n" : ""}${String(payload.text ?? "")}`;
         break;
@@ -513,6 +534,8 @@ export function materialize(events: { seq: number; type: string; data: string; t
   const messages: MessageView[] = [];
   const byId = new Map<string, MessageView>();
   const toolIndex = new Map<string, ToolCallView>();
+  /** `/` context chips emitted before the user message they belong to. */
+  let pendingContext: PromptContextChip[] = [];
 
   const closeReasoning = (msg: MessageView | undefined, ts: number) => {
     if (msg?.reasoningStartedAt != null && msg.reasoningEndedAt == null) msg.reasoningEndedAt = ts;
@@ -533,6 +556,10 @@ export function materialize(events: { seq: number; type: string; data: string; t
       continue;
     }
     switch (ev.type) {
+      case "context_attachment": {
+        pendingContext = Array.isArray(payload.items) ? (payload.items as PromptContextChip[]) : [];
+        break;
+      }
       case "user_message": {
         const msg: MessageView = {
           id: payload.messageId,
@@ -542,6 +569,9 @@ export function materialize(events: { seq: number; type: string; data: string; t
           createdAt: ev.ts,
           attachments: payload.attachments ?? [],
         };
+        // The context event precedes its user message, so the chips are ready by now.
+        if (pendingContext.length) msg.context = pendingContext;
+        pendingContext = [];
         messages.push(msg);
         byId.set(msg.id, msg);
         break;
@@ -825,6 +855,19 @@ export function memoryContextFor(events: { type: string; data: string }[], messa
   let text = "";
   for (const event of events) {
     if (event.type !== "memory_context") continue;
+    try {
+      const payload = JSON.parse(event.data);
+      if (payload.messageId === messageId) text = String(payload.text ?? "");
+    } catch {}
+  }
+  return text;
+}
+
+/** The `/` context block recorded for one user message, if any. */
+export function contextAttachmentFor(events: { type: string; data: string }[], messageId: string): string {
+  let text = "";
+  for (const event of events) {
+    if (event.type !== "context_attachment") continue;
     try {
       const payload = JSON.parse(event.data);
       if (payload.messageId === messageId) text = String(payload.text ?? "");

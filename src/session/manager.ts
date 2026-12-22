@@ -8,6 +8,7 @@ import { publish, type SessionSummary } from "./bus.ts";
 import {
   materialize,
   eventsToConversation,
+  contextAttachmentFor,
   memoryContextFor,
   modeContextFor,
   readContextState,
@@ -34,6 +35,7 @@ import { DEFAULT_COMBO_KEY, findCombo } from "../failover/store.ts";
 import { getMode } from "../modes/store.ts";
 import type { ModeView } from "../modes/types.ts";
 import { normalizeTaskMode, type TaskMode } from "../agents/taskModes.ts";
+import { resolvePromptContext } from "../promptcontext/index.ts";
 
 const log = createLogger("manager");
 
@@ -344,21 +346,23 @@ class SessionManager {
   }
 
   /** Start (or enqueue onto) a run for this session. Returns immediately — work is background. */
-  async start(id: string, text: string, attachments: Attachment[] = []) {
+  async start(id: string, text: string, attachments: Attachment[] = [], context?: unknown) {
     const session = await this.getOrLoad(id);
     if (!session) throw new Error(`Session not found: ${id}`);
     if (session.teamId) {
       throw new Error("This is a multi-agent chat. Send the message to a team agent instead.");
     }
+    const resolved = await resolvePromptContext(context);
+    const attached = resolved.items.length ? { items: resolved.items, text: resolved.text } : undefined;
     if (session.running) {
-      session.queueMessage(text, attachments, false, true);
+      session.queueMessage(text, attachments, false, true, attached);
       this.armMemoryTimer(id);
       return { queued: true, queue: session.queueSnapshot() };
     }
     session.running = true;
     try {
       const opts = await this.resolveOptions(session);
-      session.queueMessage(text, attachments, false, false);
+      session.queueMessage(text, attachments, false, false, attached);
       this.armMemoryTimer(id);
       const agent = new Agent(session, opts);
       agent
@@ -585,6 +589,7 @@ class SessionManager {
       payload.attachments ?? [],
       memoryContextFor(events, payload.messageId),
       modeBlock?.text ?? "",
+      contextAttachmentFor(events, payload.messageId),
     );
     session.emit({ type: "retry", userMessageId: payload.messageId });
     session.setStatus("running");

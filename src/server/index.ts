@@ -2,11 +2,13 @@ import express from "express";
 import { createServer, type IncomingMessage } from "node:http";
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync } from "node:fs";
+import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { ensureDatadir, datadir } from "../datadir/index.ts";
 import { ensureProfilesStore, profileNameSync } from "../profiles/index.ts";
+import { wipeData } from "../storage/index.ts";
 import { nodeArgs } from "../daemon/command.ts";
 import { setServerShutdown, type ShutdownOptions } from "./lifecycle.ts";
 import { sleep } from "../util/async.ts";
@@ -15,6 +17,9 @@ import { repo } from "../db/repo.ts";
 import { manager } from "../session/manager.ts";
 import { globalBus } from "../session/bus.ts";
 import { sessionsRouter } from "./routes/sessions.ts";
+import { instructionsRouter } from "./routes/instructions.ts";
+import { promptContextRouter } from "./routes/promptContext.ts";
+import { storageRouter } from "./routes/storage.ts";
 import { profilesRouter } from "./routes/profiles.ts";
 import { providersRouter } from "./routes/providers.ts";
 import { settingsRouter } from "./routes/settings.ts";
@@ -57,6 +62,7 @@ import { ensureDesignsStore } from "../designs/index.ts";
 import { ensureSubAgentStore } from "../subagents/store.ts";
 import { ensureCustomAgentStore } from "../customagents/store.ts";
 import { ensureModeStore } from "../modes/store.ts";
+import { ensureInstructionStore } from "../instructions/index.ts";
 import { ensureConnectorsStore } from "../composio/store.ts";
 import { env } from "../util/env.ts";
 import { ensureSettings as ensureMcpSettings } from "../mcp/store.ts";
@@ -121,6 +127,7 @@ async function main() {
   const subAgents = await ensureSubAgentStore();
   await ensureCustomAgentStore();
   await ensureModeStore();
+  await ensureInstructionStore();
   const info = await db.init();
   await ensureMemoryStore();
   await ensureKnowledgeStore();
@@ -189,6 +196,9 @@ async function main() {
 
   app.use("/api/profiles", profilesRouter);
   app.use("/api/sessions", sessionsRouter);
+  app.use("/api/prompt-context", promptContextRouter);
+  app.use("/api/instructions", instructionsRouter);
+  app.use("/api/storage", storageRouter);
   app.use("/api/providers", providersRouter);
   app.use("/api/settings", settingsRouter);
   app.use("/api/failover", failoverRouter);
@@ -359,6 +369,24 @@ async function main() {
       server.closeAllConnections?.();
       setTimeout(done, 1500).unref?.();
     });
+    // Storage actions run after the database is closed and the listener is gone, so no file is
+    // in use while the data directory is replaced or removed.
+    if (options.replaceWith) {
+      const previous = `${datadir.basePath}.replaced-${Date.now()}`;
+      let moved = false;
+      try {
+        await rename(datadir.basePath, previous);
+        moved = true;
+        await rename(options.replaceWith, datadir.basePath);
+        log.info(`restored a backup into ${datadir.basePath}; the previous data is at ${previous}`);
+      } catch (err) {
+        log.error(`could not restore the backup: ${(err as Error).message}`);
+        // Put the original directory back so a failed swap never leaves the app without data.
+        if (moved) await rename(previous, datadir.basePath).catch(() => undefined);
+      }
+    } else if (options.deleteData) {
+      await wipeData().catch((err) => log.error(`could not delete data: ${(err as Error).message}`));
+    }
     if (options.respawn && env("DAEMON") !== "1") await respawn();
     if (options.exit !== false) process.exit(0);
   };

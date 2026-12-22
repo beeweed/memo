@@ -120,3 +120,4 @@
 
 /* Local profiles: picker menu, profile page and profile dialog */
 @import "./features/profile.css";
+@import "./features/prompt-context.css";

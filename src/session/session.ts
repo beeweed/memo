@@ -7,6 +7,7 @@ import type {
   ContextLast,
   ContextState,
   MessageView,
+  PromptContextChip,
   QueuedPrompt,
   SessionStatus,
   StoredEvent,
@@ -24,6 +25,8 @@ export interface QueuedMessage extends QueuedPrompt {
   retry?: boolean;
   /** Set when another agent of the same team sent this message. */
   meta?: { fromAgentId: string; fromName: string };
+  /** Resolved `/` context, already rendered for the model. */
+  contextText?: string;
 }
 
 const COALESCE_MS = 16;
@@ -283,6 +286,7 @@ export class AgentSession {
     attachments: Attachment[],
     injectedContext = "",
     modeContext = "",
+    contextText = "",
   ): string {
     const note = attachments.length
       ? `\n\n[Attached files for this request — read them with file_read before answering]\n${attachments
@@ -293,6 +297,7 @@ export class AgentSession {
       text +
       note +
       (injectedContext.trim() ? `\n\n${injectedContext}` : "") +
+      (contextText.trim() ? `\n\n${contextText}` : "") +
       (modeContext.trim() ? `\n\n${modeContext}` : "")
     );
   }
@@ -307,9 +312,13 @@ export class AgentSession {
     injectedContext = "",
     _meta?: { fromAgentId: string; fromName: string },
     modeContext?: { modeId: string; modeName: string; text: string },
+    context?: { items: PromptContextChip[]; text: string },
   ): string {
     const messageId = newId("msg");
     if (injectedContext.trim()) this.emit({ type: "memory_context", messageId, text: injectedContext });
+    if (context?.text.trim()) {
+      this.emit({ type: "context_attachment", messageId, items: context.items, text: context.text });
+    }
     if (modeContext?.text.trim()) {
       this.emit({
         type: "mode_context",
@@ -322,7 +331,7 @@ export class AgentSession {
     this.emit({ type: "user_message", messageId, text, attachments });
     this.conversation.push({
       role: "user",
-      content: this.userContent(text, attachments, injectedContext, modeContext?.text ?? ""),
+      content: this.userContent(text, attachments, injectedContext, modeContext?.text ?? "", context?.text ?? ""),
     });
     return messageId;
   }
@@ -333,15 +342,30 @@ export class AgentSession {
     attachments: Attachment[] = [],
     injectedContext = "",
     modeContext = "",
+    contextText = "",
   ) {
     this.conversation.push({
       role: "user",
-      content: this.userContent(text, attachments, injectedContext, modeContext),
+      content: this.userContent(text, attachments, injectedContext, modeContext, contextText),
     });
   }
 
-  queueMessage(text: string, attachments: Attachment[] = [], retry = false, notify = true): QueuedMessage {
-    const item: QueuedMessage = { id: newId("q"), text, attachments, createdAt: Date.now(), retry };
+  queueMessage(
+    text: string,
+    attachments: Attachment[] = [],
+    retry = false,
+    notify = true,
+    context?: { items: PromptContextChip[]; text: string },
+  ): QueuedMessage {
+    const item: QueuedMessage = {
+      id: newId("q"),
+      text,
+      attachments,
+      createdAt: Date.now(),
+      retry,
+      context: context?.items,
+      contextText: context?.text,
+    };
     this.queue.push(item);
     if (notify) this.emitQueue();
     return item;
@@ -368,7 +392,13 @@ export class AgentSession {
   }
 
   queueSnapshot(): QueuedPrompt[] {
-    return this.queue.map(({ id, text, attachments, createdAt }) => ({ id, text, attachments, createdAt }));
+    return this.queue.map(({ id, text, attachments, createdAt, context }) => ({
+      id,
+      text,
+      attachments,
+      createdAt,
+      context,
+    }));
   }
 
   private emitQueue() {

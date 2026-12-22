@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, formatBytes } from "../lib/api.ts";
 import { isMobileInput } from "../lib/device.ts";
-import type { Attachment, Combo, Mode, TaskMode } from "../lib/types.ts";
+import type { Attachment, Combo, Mode, PromptContextItem, PromptContextSelection, TaskMode } from "../lib/types.ts";
 import {
   ArrowUp,
   Circle,
@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { ModelPicker } from "./ModelPicker.tsx";
+import { PromptContextChips, usePromptContextPalette } from "./PromptContext.tsx";
 import { ProviderLogo, type ProviderLogoSource } from "./ProviderLogo.tsx";
 import { StopPebble } from "./StopPebble.tsx";
 import { WorkspacePicker } from "./WorkspacePicker.tsx";
@@ -25,7 +26,7 @@ import { WorkspacePicker } from "./WorkspacePicker.tsx";
 interface Props {
   value: string;
   onChange: (value: string) => void;
-  onSubmit: (text: string, attachments: Attachment[]) => void;
+  onSubmit: (text: string, attachments: Attachment[], context?: PromptContextSelection[]) => void;
   busy?: boolean;
   onAbort?: () => void;
   workspace: string;
@@ -48,6 +49,11 @@ interface Props {
   uploadSession: string;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Show the `/` palette. Off for team chats, which do not accept attached context. */
+  contextPalette?: boolean;
+  /** Attached context items, when the caller owns the state (the automation prompt box). */
+  contextItems?: PromptContextItem[];
+  onContextChange?: (items: PromptContextItem[]) => void;
 }
 
 export function PromptBox({
@@ -76,6 +82,9 @@ export function PromptBox({
   uploadSession,
   placeholder,
   autoFocus,
+  contextPalette = true,
+  contextItems,
+  onContextChange,
 }: Props) {
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -87,6 +96,15 @@ export function PromptBox({
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const palette = usePromptContextPalette({
+    value,
+    onChange,
+    textareaRef: textarea,
+    enabled: contextPalette,
+    items: contextItems,
+    onItemsChange: onContextChange,
+  });
+  const attachedContext = contextPalette ? palette.items : [];
 
   useEffect(() => {
     if (autoFocus) textarea.current?.focus();
@@ -129,14 +147,15 @@ export function PromptBox({
     }
   };
 
-  const hasContent = Boolean(value.trim() || attachments.length);
+  const hasContent = Boolean(value.trim() || attachments.length || attachedContext.length);
   const selectedMode = modes.find((mode) => mode.id === modeId) ?? null;
   const TaskModeIcon = taskMode === "plan" ? ListChecks : taskMode === "ask" ? MessageCircle : Circle;
 
   const submit = () => {
     if (!hasContent) return;
-    onSubmit(value.trim(), attachments);
+    onSubmit(value.trim(), attachments, palette.selections);
     setAttachments([]);
+    if (contextPalette) palette.clear();
   };
 
   const closePickers = () => {
@@ -172,6 +191,8 @@ export function PromptBox({
           </div>
         )}
 
+        {contextPalette && <PromptContextChips items={attachedContext} onRemove={palette.remove} />}
+
         {attachments.length > 0 && (
           <div className="attachments">
             {attachments.map((a) => (
@@ -190,15 +211,26 @@ export function PromptBox({
         <textarea
           ref={textarea}
           value={value}
-          placeholder={placeholder ?? "Give the agent a task…"}
-          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder ?? "Give the agent a task…  Type / to attach context"}
+          onChange={(e) => {
+            onChange(e.target.value);
+            palette.detect(e.target.value, e.target.selectionStart);
+          }}
           onKeyDown={(e) => {
+            if (palette.onKeyDown(e)) return;
             if (e.key === "Enter" && !e.shiftKey && !mobileInput) {
               e.preventDefault();
               submit();
             }
           }}
+          onKeyUp={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") {
+              palette.detect(value, e.currentTarget.selectionStart);
+            }
+          }}
         />
+
+        {palette.menu}
 
         <div className="prompt-bar">
           <input ref={fileInput} type="file" hidden onChange={(e) => void upload(e.target.files)} />

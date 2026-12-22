@@ -436,6 +436,7 @@ CREATE TABLE IF NOT EXISTS schedules (
   workspace TEXT NOT NULL,
   trigger_json TEXT NOT NULL,
   webhook_json TEXT,
+  context_json TEXT,
   max_runtime_minutes INTEGER NOT NULL DEFAULT 60,
   next_run_at INTEGER,
   last_run_at INTEGER,

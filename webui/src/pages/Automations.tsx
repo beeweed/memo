@@ -32,6 +32,8 @@ import type {
   AutomationRun,
   AutomationRunStatus,
   AutomationsResponse,
+  PromptContextItem,
+  PromptContextSelection,
   ScheduleIntervalUnit,
   ScheduleTrigger,
   ScheduleTriggerKind,
@@ -40,6 +42,7 @@ import type {
   WebhookFilterOperator,
 } from "../lib/types.ts";
 import { WorkspacePicker } from "../components/WorkspacePicker.tsx";
+import { PromptContextTextarea } from "../components/PromptContext.tsx";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -169,6 +172,7 @@ function emptyDraft(timezone: string, workspace: string): AutomationDraft {
     name: "",
     description: "",
     prompt: "",
+    context: [],
     method: "normal",
     enabled: true,
     agent: null,
@@ -196,6 +200,7 @@ function draftFrom(automation: Automation): AutomationDraft {
     name: automation.name,
     description: automation.description,
     prompt: automation.prompt,
+    context: [...(automation.context ?? [])],
     method: automation.method,
     enabled: automation.enabled,
     agent: automation.agent,
@@ -779,6 +784,7 @@ function AutomationEditor({ initial, timezone, timezones, workspace, agents, onC
   const [preview, setPreview] = useState<number[] | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [contextItems, setContextItems] = useState<PromptContextItem[]>([]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -787,6 +793,31 @@ function AutomationEditor({ initial, timezone, timezones, workspace, agents, onC
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [busy, pickerOpen, onClose]);
+
+  // Attached context is stored as selections; resolve the names once so the chips render.
+  const initialContext = useRef<PromptContextSelection[]>(draft.context);
+  useEffect(() => {
+    if (!initialContext.current.length) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await api.promptContext();
+        if (cancelled) return;
+        const catalogue = new Map(
+          res.groups.flatMap((group) => group.items).map((item) => [`${item.kind}:${item.id}`, item]),
+        );
+        const resolved = initialContext.current
+          .map((selection) => catalogue.get(`${selection.kind}:${selection.id}`))
+          .filter((item): item is PromptContextItem => Boolean(item));
+        setContextItems(resolved);
+      } catch {
+        // A missing catalogue only means the chips start empty; the prompt still works.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const patch = (next: Partial<AutomationDraft>) => setDraft((current) => ({ ...current, ...next }));
   const patchTrigger = (next: Partial<ScheduleTrigger>) =>
@@ -920,11 +951,16 @@ function AutomationEditor({ initial, timezone, timezones, workspace, agents, onC
               </label>
               <label className="field">
                 <span>Prompt</span>
-                <textarea
+                <PromptContextTextarea
                   className="auto-prompt"
                   value={draft.prompt}
-                  onChange={(event) => patch({ prompt: event.target.value })}
-                  placeholder="Review the open pull requests and post a summary to the team channel."
+                  onChange={(value) => patch({ prompt: value })}
+                  items={contextItems}
+                  onItemsChange={(items) => {
+                    setContextItems(items);
+                    patch({ context: items.map((item) => ({ kind: item.kind, id: item.id })) });
+                  }}
+                  placeholder="Review the open pull requests and post a summary to the team channel. Type / to attach context."
                   rows={5}
                   disabled={busy}
                 />

@@ -184,6 +184,11 @@
   margin-bottom: 16px;
 }
 
+/* A strip with only two cells widens the second one instead of leaving a blank column. */
+.settings-summary:has(> .settings-summary-item:nth-child(2):last-child) {
+  grid-template-columns: 1fr 2fr;
+}
+
 .settings-summary-item {
   background: var(--surface-3);
   padding: 12px 14px;
