@@ -4,8 +4,6 @@ import { isMobileInput } from "../lib/device.ts";
 import type { Attachment, Combo, Mode, PromptContextItem, PromptContextSelection, TaskMode } from "../lib/types.ts";
 import {
   ArrowUp,
-  Circle,
-  CirclePlus,
   Folder,
   Layers,
   ListChecks,
@@ -18,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { ModelPicker } from "./ModelPicker.tsx";
+import { Logo } from "./Logo.tsx";
 import { PromptContextChips, usePromptContextPalette } from "./PromptContext.tsx";
 import { ProviderLogo, type ProviderLogoSource } from "./ProviderLogo.tsx";
 import { StopPebble } from "./StopPebble.tsx";
@@ -149,7 +148,10 @@ export function PromptBox({
 
   const hasContent = Boolean(value.trim() || attachments.length || attachedContext.length);
   const selectedMode = modes.find((mode) => mode.id === modeId) ?? null;
-  const TaskModeIcon = taskMode === "plan" ? ListChecks : taskMode === "ask" ? MessageCircle : Circle;
+  // Default mode is the autonomous general-purpose agent, so its chip carries the app mark rather
+  // than a generic glyph; Plan and Ask keep the icons that name their contract.
+  const taskModeIcon = () =>
+    taskMode === "plan" ? <ListChecks size={15} /> : taskMode === "ask" ? <MessageCircle size={15} /> : <Logo size={18} />;
 
   const submit = () => {
     if (!hasContent) return;
@@ -256,7 +258,7 @@ export function PromptBox({
               }}
               disabled={uploading}
             >
-              <CirclePlus size={19} />
+              <Paperclip size={19} />
             </button>
             {addMenuOpen && (
               <div className="add-menu" role="menu">
@@ -300,7 +302,7 @@ export function PromptBox({
 
           {onTaskModeChange && (
             <label className="chip task-mode-chip" title="How the agent should work on this request">
-              <TaskModeIcon size={15} />
+              {taskModeIcon()}
               <select
                 value={taskMode}
                 onChange={(event) => onTaskModeChange(event.target.value as TaskMode)}
