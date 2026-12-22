@@ -54,6 +54,7 @@ import { ModesSettings } from "../components/ModesSettings.tsx";
 import { InstructionsSettings } from "../components/InstructionsSettings.tsx";
 import { BackupSettings, StorageSettings } from "../components/StorageSettings.tsx";
 import { VoiceSettingsPanel } from "../components/VoiceSettings.tsx";
+import { VersionBadge } from "../components/VersionBadge.tsx";
 import { WorkspacePicker } from "../components/WorkspacePicker.tsx";
 import { copyText } from "../lib/clipboard.ts";
 import { ProviderLink, providerDomain } from "../components/ProviderLogo.tsx";
@@ -1516,7 +1517,7 @@ export function SettingsPage({ onChanged }: Props) {
             </div>
           ))}
           <div className="settings-nav-foot">
-            <span>Mythopus</span>
+            <VersionBadge />
             <span>{providers.length} providers</span>
           </div>
         </nav>

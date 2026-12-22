@@ -14,6 +14,7 @@ import type {
   TaskMode,
 } from "../lib/types.ts";
 import { PromptBox } from "../components/PromptBox.tsx";
+import { VersionBadge } from "../components/VersionBadge.tsx";
 
 interface Props {
   settings: SettingsResponse | null;
@@ -120,7 +121,7 @@ export function Home({ settings, sidebarOpen, onOpenSettings, refreshSessions, r
       {!sidebarOpen && (
         <div className="home-brand">
           <span className="home-brand-name">Mythopus</span>
-          <span className="home-brand-version">V1</span>
+          <VersionBadge />
         </div>
       )}
 
