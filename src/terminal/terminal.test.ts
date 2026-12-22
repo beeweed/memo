@@ -17,16 +17,22 @@ test("terminal session executes commands with a real tty", async () => {
 
   try {
     await sleep(300);
-    session.write("printf '__MYTHOPUS_TERMINAL__\\n'; tty\n");
+    // The tty echoes the typed line, so a literal marker would match before the command ran.
+    // Splitting the string keeps the echo from containing the marker it prints.
+    session.write("printf '%s\\n' '__MYTHOPUS''_TERMINAL__'; tty\n");
 
-    const deadline = Date.now() + 10_000;
-    while (!output.includes("__MYTHOPUS_TERMINAL__") && Date.now() < deadline) {
-      await sleep(100);
-    }
-    assert.match(output, /__MYTHOPUS_TERMINAL__/);
+    const waitFor = async (pattern: RegExp) => {
+      const deadline = Date.now() + 10_000;
+      while (!pattern.test(output) && Date.now() < deadline) {
+        await sleep(100);
+      }
+      assert.match(output, pattern);
+    };
+
+    await waitFor(/__MYTHOPUS_TERMINAL__/);
 
     const hasScript = ["/usr/bin/script", "/bin/script", "/usr/local/bin/script"].some((path) => existsSync(path));
-    if (hasScript) assert.match(output, /\/dev\/(?:pts|ttys)/);
+    if (hasScript) await waitFor(/\/dev\/(?:pts|ttys)/);
   } finally {
     detach();
     session.dispose();
