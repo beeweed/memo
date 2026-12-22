@@ -463,11 +463,13 @@ class ScheduleManager {
       this.active.delete(schedule.id);
       const finishedAt = Date.now();
       await scheduleStore
-        .finishRun(run.id, { status, error: error ?? null, finishedAt, durationMs: finishedAt - run.startedAt })
+        .finishRunAndSchedule(run.id, schedule.id, {
+          status,
+          error: error ?? null,
+          finishedAt,
+          durationMs: finishedAt - run.startedAt,
+        })
         .catch((err) => log.warn(`could not finish run ${run.id}: ${(err as Error).message}`));
-      await scheduleStore
-        .update(schedule.id, { lastStatus: status, lastError: error ?? null })
-        .catch(() => {});
       publish({ type: "schedule_run", id: run.id, sessionId, status });
       publish({ type: "schedule", id: schedule.id });
       void sessionManager.broadcastList().catch(() => {});

@@ -255,14 +255,25 @@ export const scheduleStore = {
     );
   },
 
-  async finishRun(
+  /**
+   * Close a run and record the same result on its schedule in one transaction, so a reader can
+   * never observe a finished run next to a schedule row that still says "running".
+   */
+  async finishRunAndSchedule(
     id: string,
+    scheduleId: string,
     result: { status: RunStatus; error: string | null; finishedAt: number; durationMs: number },
   ): Promise<void> {
-    await db.exec(
-      "UPDATE schedule_runs SET status = ?, error = ?, finished_at = ?, duration_ms = ? WHERE id = ?",
-      [result.status, result.error, result.finishedAt, result.durationMs, id],
-    );
+    await db.execMany([
+      {
+        sql: "UPDATE schedule_runs SET status = ?, error = ?, finished_at = ?, duration_ms = ? WHERE id = ?",
+        params: [result.status, result.error, result.finishedAt, result.durationMs, id],
+      },
+      {
+        sql: "UPDATE schedules SET last_status = ?, last_error = ?, updated_at = ? WHERE id = ?",
+        params: [result.status, result.error, Date.now(), scheduleId],
+      },
+    ]);
   },
 
   async listRuns(scheduleId: string, limit = 50): Promise<ScheduleRun[]> {
