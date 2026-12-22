@@ -19,22 +19,46 @@ after(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test("the default profile is created and active", async () => {
+test("the default profile is created, active and gets a generated logo", async () => {
   const list = await profiles.ensureProfilesStore();
   assert.equal(list.length, 1);
   assert.equal(list[0].id, "default");
   assert.equal(list[0].active, true);
   assert.equal(list[0].builtin, true);
-  assert.equal(list[0].logo, null);
+  // Boot generates a logo so a fresh install is not a blank tile.
+  assert.equal(list[0].logo, "logo.png");
+  assert.match(list[0].logoUrl ?? "", /^\/api\/profiles\/default\/logo\?v=/);
+  const logo = await profiles.profileLogoPath("default");
+  assert.ok(logo);
+  const bytes = await readFile(logo);
+  assert.deepEqual([...bytes.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   assert.equal(profiles.readActiveMarker(), "default");
   assert.equal(profiles.activeProfileId(), "default");
 });
 
-test("a profile requires a logo and a name", async () => {
-  await assert.rejects(() => profiles.createProfile({ name: "Work" }), /logo is required/i);
+test("the default profile logo is generated once and then kept", async () => {
+  const before = await profiles.getProfile("default");
+  const first = await profiles.profileLogoPath("default");
+  assert.ok(first);
+  const bytes = await readFile(first);
+  await profiles.ensureProfilesStore();
+  const after = await profiles.getProfile("default");
+  assert.equal(after.logoUrl, before.logoUrl);
+  assert.deepEqual(await readFile(first), bytes);
+});
+
+test("a profile requires a logo or a seed and a name", async () => {
+  await assert.rejects(
+    () => profiles.createProfile({ name: "Work" }),
+    /generated logo or upload/i,
+  );
   await assert.rejects(
     () => profiles.createProfile({ name: "", logo: PNG }),
     /name is required/i,
+  );
+  await assert.rejects(
+    () => profiles.createProfile({ name: "Bad", logoSeed: "../escape" }),
+    /valid generated logo/i,
   );
 });
 
@@ -60,6 +84,42 @@ test("a new profile gets its own empty datadir and logo", async () => {
 
   const list = await profiles.listProfiles();
   assert.equal(list.filter((profile) => profile.id === created.id).length, 1);
+});
+
+test("a profile can be created from a generated logo seed", async () => {
+  const seed = "abc123def4567890";
+  const created = await profiles.createProfile({
+    name: "Generated",
+    description: "Picked a generated logo",
+    logoSeed: seed,
+  });
+  assert.equal(created.logo, "logo.png");
+  const logo = await profiles.profileLogoPath(created.id);
+  assert.ok(logo);
+  const bytes = await readFile(logo);
+  assert.deepEqual([...bytes.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  // The stored logo is exactly what the generator renders for that seed.
+  const { generateIdenticon } = await import("./identicon.ts");
+  assert.deepEqual(bytes, generateIdenticon(seed));
+  await profiles.deleteProfile(created.id);
+});
+
+test("a generated logo can replace an uploaded one", async () => {
+  const { generateIdenticon } = await import("./identicon.ts");
+  const created = await profiles.createProfile({ name: "Swap", logo: PNG });
+  const uploaded = await profiles.profileLogoPath(created.id);
+  assert.ok(uploaded);
+  assert.ok((await readFile(uploaded)).length > 0);
+
+  const seed = "1234567890abcdef";
+  const updated = await profiles.updateProfile(created.id, { logoSeed: seed });
+  assert.equal(updated.logo, "logo.png");
+  assert.ok(updated.updatedAt >= created.updatedAt);
+
+  const replaced = await profiles.profileLogoPath(created.id);
+  assert.ok(replaced);
+  assert.deepEqual(await readFile(replaced), generateIdenticon(seed));
+  await profiles.deleteProfile(created.id);
 });
 
 test("the active marker is written separately from the running profile", async () => {

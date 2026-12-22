@@ -10,9 +10,13 @@ import {
   profileLogoPath,
   updateProfile,
 } from "../../profiles/index.ts";
+import { generateIdenticon, isLogoSeed, randomLogoSeed } from "../../profiles/identicon.ts";
 import { scheduleServerRestart } from "../lifecycle.ts";
 
 export const profilesRouter = Router();
+
+const LOGO_BATCH_DEFAULT = 24;
+const LOGO_BATCH_MAX = 60;
 
 function handle(status: number, handler: RequestHandler): RequestHandler {
   return (req, res, next) => {
@@ -43,6 +47,44 @@ profilesRouter.get(
   }),
 );
 
+/**
+ * A fresh batch of generated logos for the picker. The seeds are random, so scrolling the grid
+ * keeps producing new designs; each one is rendered on demand by `/logos/:seed.png`.
+ */
+profilesRouter.get(
+  "/logos",
+  handle(500, async (req, res) => {
+    const requested = Number(req.query.count ?? LOGO_BATCH_DEFAULT);
+    const count = Number.isFinite(requested)
+      ? Math.min(LOGO_BATCH_MAX, Math.max(1, Math.trunc(requested)))
+      : LOGO_BATCH_DEFAULT;
+    const logos = Array.from({ length: count }, () => {
+      const seed = randomLogoSeed();
+      return { seed, url: `/api/profiles/logos/${seed}.png` };
+    });
+    res.setHeader("cache-control", "no-store");
+    res.json({ logos, count });
+  }),
+);
+
+/** Render one generated logo. Deterministic and immutable, so it can be cached forever. */
+profilesRouter.get(
+  "/logos/:file",
+  handle(404, async (req, res) => {
+    const file = String(req.params.file);
+    const seed = file.endsWith(".png") ? file.slice(0, -4) : "";
+    if (!isLogoSeed(seed)) {
+      res.status(400).json({ error: "Invalid logo id." });
+      return;
+    }
+    const png = generateIdenticon(seed);
+    res.setHeader("content-type", "image/png");
+    res.setHeader("content-length", String(png.length));
+    res.setHeader("cache-control", "public, max-age=31536000, immutable");
+    res.send(png);
+  }),
+);
+
 profilesRouter.post(
   "/",
   handle(400, async (req, res) => {
@@ -51,6 +93,7 @@ profilesRouter.post(
       name: body.name,
       description: body.description,
       logo: body.logo,
+      logoSeed: body.logoSeed,
     });
     const activate = body.activate !== false;
     let restarting = false;
@@ -76,6 +119,7 @@ profilesRouter.patch(
       name: body.name,
       description: body.description,
       logo: body.logo,
+      logoSeed: body.logoSeed,
     });
     res.json({ profile, ...(await payload()) });
   }),

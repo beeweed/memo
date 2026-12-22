@@ -50,6 +50,7 @@ import type {
   FailoverConfig,
   FailoverEntry,
   FailoverResilienceEntry,
+  GeneratedLogosResponse,
   ModelInfo,
   ProviderSummary,
   QueuedPrompt,
@@ -117,12 +118,13 @@ export const api = {
     }>("/health"),
 
   profiles: () => request<ProfilesResponse>("/profiles"),
+  generatedLogos: (count = 24) => request<GeneratedLogosResponse>(`/profiles/logos?count=${count}`),
   createProfile: (body: ProfileDraft) =>
     request<{ profile: Profile; profiles: Profile[]; activeProfileId: string; activeProfile: Profile | null; restarting: boolean }>(
       "/profiles",
       { method: "POST", body: JSON.stringify(body) },
     ),
-  updateProfile: (id: string, body: { name?: string; description?: string; logo?: string }) =>
+  updateProfile: (id: string, body: { name?: string; description?: string; logo?: string; logoSeed?: string }) =>
     request<{ profile: Profile; profiles: Profile[]; activeProfileId: string; activeProfile: Profile | null }>(
       `/profiles/${encodeURIComponent(id)}`,
       { method: "PATCH", body: JSON.stringify(body) },

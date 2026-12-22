@@ -8,6 +8,7 @@ import { Mutex } from "../util/async.ts";
 import { newSessionId } from "../util/ids.ts";
 import { createLogger } from "../util/logger.ts";
 import { readJson } from "../util/store.ts";
+import { generateIdenticon, normalizeLogoSeed, randomLogoSeed } from "./identicon.ts";
 
 const log = createLogger("profiles");
 const REGISTRY_VERSION = 1;
@@ -52,13 +53,17 @@ interface ProfileRegistry {
 export interface ProfileInput {
   name: unknown;
   description?: unknown;
+  /** Uploaded image as a data URL. */
   logo?: unknown;
+  /** Seed of a generated logo (see `identicon.ts`). */
+  logoSeed?: unknown;
 }
 
 export interface ProfilePatch {
   name?: unknown;
   description?: unknown;
   logo?: unknown;
+  logoSeed?: unknown;
 }
 
 const lock = new Mutex();
@@ -121,6 +126,29 @@ function decodeLogo(raw: unknown): { buffer: Buffer; extension: string } {
   if (!buffer.length) throw new Error("The profile logo is empty.");
   if (buffer.length > MAX_LOGO_BYTES) throw new Error("The profile logo must be 2 MB or smaller.");
   return { buffer, extension: LOGO_TYPES[match[1].toLowerCase()] ?? "png" };
+}
+
+/**
+ * Turn a create/update payload into logo bytes: an uploaded data URL wins, otherwise a generated
+ * identicon is rendered from the chosen seed. Every logo is produced by the generator or supplied
+ * by the user — nothing is bundled.
+ */
+function resolveLogoInput(input: { logo?: unknown; logoSeed?: unknown }): { buffer: Buffer; extension: string } {
+  const upload = input.logo;
+  if (typeof upload === "string" && upload.trim()) return decodeLogo(upload);
+  if (input.logoSeed !== undefined && input.logoSeed !== null && String(input.logoSeed).trim() !== "") {
+    return { buffer: generateIdenticon(normalizeLogoSeed(input.logoSeed)), extension: "png" };
+  }
+  throw new Error("Choose a generated logo or upload an image for the profile logo.");
+}
+
+/** Write a generated logo for a profile and return its file name. */
+async function writeGeneratedLogo(id: string, seed: string): Promise<string> {
+  const logoDirectory = join(assetsDir(), id);
+  await mkdir(logoDirectory, { recursive: true });
+  const logoFile = "logo.png";
+  await writeFile(join(logoDirectory, logoFile), generateIdenticon(seed));
+  return logoFile;
 }
 
 function normalizeRecord(entry: unknown): ProfileRecord | null {
@@ -222,6 +250,24 @@ async function ensureStoreUnlocked(): Promise<ProfileRegistry> {
     registry.profiles.unshift({ ...defaultProfile(), createdAt: now, updatedAt: now });
     changed = true;
   }
+  // The default profile gets a generated logo on boot, so a fresh install already has an avatar.
+  // A logo the user picked (uploaded or generated) is never replaced, and a logo file that went
+  // missing is regenerated instead of leaving a broken image.
+  const fallback = registry.profiles.find((profile) => profile.id === DEFAULT_PROFILE_ID);
+  if (fallback) {
+    const logoFile = fallback.logo ? join(assetsDir(), DEFAULT_PROFILE_ID, fallback.logo) : null;
+    if (!logoFile || !existsSync(logoFile)) {
+      const seed = randomLogoSeed();
+      try {
+        fallback.logo = await writeGeneratedLogo(DEFAULT_PROFILE_ID, seed);
+        fallback.updatedAt = Date.now();
+        changed = true;
+        log.info(`generated a logo for the default profile (seed ${seed})`);
+      } catch (err) {
+        log.warn(`could not generate the default profile logo: ${(err as Error).message}`);
+      }
+    }
+  }
   if (!existsSync(activeFile())) {
     await writeFile(activeFile(), `${DEFAULT_PROFILE_ID}\n`, "utf8");
   } else {
@@ -272,7 +318,7 @@ export async function createProfile(input: ProfileInput): Promise<ProfileView> {
     if (registry.profiles.some((profile) => profile.name.toLowerCase() === name.toLowerCase())) {
       throw new Error(`A profile named “${name}” already exists. Choose another name.`);
     }
-    const decoded = decodeLogo(input.logo);
+    const decoded = resolveLogoInput(input);
 
     let id = newSessionId(16);
     while (registry.profiles.some((profile) => profile.id === id)) id = newSessionId(16);
@@ -331,8 +377,8 @@ export async function updateProfile(id: string, patch: ProfilePatch): Promise<Pr
 
     let logo = record.logo;
     let oldLogo: string | null = null;
-    if (patch.logo !== undefined) {
-      const decoded = decodeLogo(patch.logo);
+    if (patch.logo !== undefined || patch.logoSeed !== undefined) {
+      const decoded = resolveLogoInput(patch);
       const logoDirectory = join(assetsDir(), id);
       const logoFile = `logo.${decoded.extension}`;
       await mkdir(logoDirectory, { recursive: true });
