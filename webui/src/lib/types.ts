@@ -579,9 +579,22 @@ export interface ProfilesResponse {
 export interface ProfileDraft {
   name: string;
   description: string;
-  /** Data URL; required when creating a profile. */
+  /** Uploaded image as a data URL. One of `logo` / `logoSeed` is required when creating. */
   logo?: string;
+  /** Seed of a generated logo, chosen in the picker. */
+  logoSeed?: string;
   activate?: boolean;
+}
+
+/** One generated logo offered by the picker. The image lives at `url`. */
+export interface GeneratedLogo {
+  seed: string;
+  url: string;
+}
+
+export interface GeneratedLogosResponse {
+  logos: GeneratedLogo[];
+  count: number;
 }
 
 export interface DirEntry {

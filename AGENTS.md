@@ -64,7 +64,7 @@ npm run dev                     # backend, tsx watch (does not start the UI)
 npm start                       # backend, no watch
 cd webui && npm run dev         # UI dev server on :2000 with /api proxy
 
-npm test                        # tool + modes + task modes + terminal + custom-agent + context + failover + retry + composio + mcp + acp + search + scrape + memory + knowledge + teams (incl. CEO + prompts) + schedules + daemon + voice + channels + profiles + storage + instructions + prompt context + datadir + session suite  (508 tests)
+npm test                        # tool + modes + task modes + terminal + custom-agent + context + failover + retry + composio + mcp + acp + search + scrape + memory + knowledge + teams (incl. CEO + prompts) + schedules + daemon + voice + channels + profiles + storage + instructions + prompt context + datadir + session suite  (523 tests)
 npm run acp                     # ACP agent over stdio (same as `npx --yes mythopus`)
 
 npm run daemon -- start         # supervisor + server detached (survives terminal close / crash / reboot)
@@ -191,7 +191,9 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
 │   ├── datadir/index.ts       ← `.mythopus/` bootstrap, legacy `.mythgram/` migration, profile-scoped paths, default workspace
 │   ├── profiles/
 │   │   ├── index.ts           ← profile registry, active marker, logo assets, per-profile data dirs, CRUD
-│   │   └── profiles.test.ts   ← default profile, required name/logo, activation marker, edit/delete rules
+│   │   ├── identicon.ts       ← seeded identicon design + dependency-free PNG encoder (profile logos)
+│   │   ├── identicon.test.ts  ← determinism, mirroring, minimum fill, PNG structure, seed validation
+│   │   └── profiles.test.ts   ← default profile, generated/uploaded logo, activation marker, edit/delete rules
 │   ├── lsp/
 │   │   ├── client.ts          ← language server over stdio: Content-Length framing, id-correlated requests, doc sync
 │   │   ├── servers.ts         ← built-in server table, `.mythopus/lsp/lsp.json` overrides, root detection, PATH lookup
@@ -441,9 +443,9 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
         │   ├── McpIcon.tsx    ← official Model Context Protocol mark (inline SVG, currentColor)
         │   ├── ConnectorConnectCard.tsx ← pending/connected/failed connector card with OAuth Connect button
         │   ├── Sidebar.tsx    ← 52px icon rail that expands into a chat-history sidebar with per-chat menu
-        │   ├── ProfileAvatar.tsx ← uploaded profile logo, app mark for default, initials fallback
+        │   ├── ProfileAvatar.tsx ← profile logo (generated or uploaded), app mark, initials fallback
         │   ├── ProfileMenu.tsx ← rail/footer profile button and popover (Go to profile, edit, switch, create, Settings, About)
-        │   ├── ProfileDialog.tsx ← create/edit profile dialog with required logo upload and switch-now option
+        │   ├── ProfileDialog.tsx ← create/edit profile dialog: generated-logo grid (infinite scroll), upload fallback, switch-now
         │   ├── ChatMenu.tsx   ← 380px chat-details flyout: status/workspace/provider/model/times/tokens, copy, rename, pin, delete
         │   ├── WorkspacePicker.tsx ← folder browser with absolute paths, "use as default"
         │   ├── Logo.tsx       ← inline masked app mark used by the rail and sidebar
@@ -526,7 +528,7 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
 <cwd>/.mythopus/
 ├── profiles.json        (profile registry: id, name, description, logo, timestamps)
 ├── active-profile       (id the next server start uses)
-├── profile-assets/<id>/ (uploaded logos, served by /api/profiles/:id/logo)
+├── profile-assets/<id>/ (generated or uploaded logos, served by /api/profiles/:id/logo)
 ├── profiles/<id>/       (a non-default profile's complete datadir: db, uploads, memory, skills, …)
 ├── db/mythopus.sqlite (+ -wal, -shm)
 ├── uploads/<sessionId>/<files>
@@ -1768,14 +1770,31 @@ so starting a new profile behaves like a fresh Mythopus start.
   switch needs a process restart.
 * **Records.** `{id, name, description, logo, createdAt, updatedAt}`. `name` is required, trimmed,
   ≤60 chars and unique case-insensitively. `description` is optional, ≤300 chars. `logo` is a file name
-  inside the profile's asset folder; new profiles require a PNG/JPEG/WebP/GIF data URL up to 2 MB. Ids
-  are 16-character `[a-z0-9]` values from `newSessionId(16)`, and the built-in `default` cannot be
-  deleted.
-* **API.** `GET /api/profiles`, `POST /api/profiles`, `PATCH /api/profiles/:id`,
-  `POST /api/profiles/:id/activate`, `DELETE /api/profiles/:id`, `GET /api/profiles/:id/logo`. Create
-  activates by default (`activate !== false`); activation writes the marker and schedules a restart.
-  Delete refuses the default, the running profile and a profile that just became active but has not
-  restarted yet, then removes its folder and logo assets.
+  inside the profile's asset folder. Ids are 16-character `[a-z0-9]` values from `newSessionId(16)`, and
+  the built-in `default` cannot be deleted.
+* **Logos are generated, not bundled.** `src/profiles/identicon.ts` renders a GitHub-style identicon from
+  a seed: SHA-256 decides a 5×5 block grid (three generated columns, mirrored onto the other two, topped
+  up to ≥5 blocks so a logo is never nearly empty) and the hue/saturation/lightness. The PNG is encoded by
+  hand (IHDR/IDAT/IEND + the CRC32 from `src/storage/zip.ts`) with `node:zlib`, so there is no image
+  dependency and boot does not pay for one. `generateIdenticon(seed, size)` is deterministic — the same
+  seed always produces the same bytes — and `randomLogoSeed()` returns 16 hex characters.
+  `POST /api/profiles` / `PATCH /api/profiles/:id` accept `logoSeed` (a generated logo) **or** `logo` (an
+  uploaded PNG/JPEG/WebP/GIF data URL up to 2 MB); `resolveLogoInput()` writes whichever arrives, and an
+  upload wins when both are sent. Every profile therefore has a logo the system produced or the user chose.
+* **Boot.** `ensureStoreUnlocked()` creates the default profile and, when its logo file is missing,
+  generates one from a random seed and logs it. A logo the user picked is never replaced; a deleted logo
+  file is regenerated instead of leaving a broken image.
+* **API.** `GET /api/profiles`, `GET /api/profiles/logos?count=`, `GET /api/profiles/logos/:seed.png`,
+  `POST /api/profiles`, `PATCH /api/profiles/:id`, `POST /api/profiles/:id/activate`,
+  `DELETE /api/profiles/:id`, `GET /api/profiles/:id/logo`. The `logos` endpoints are what the picker
+  scrolls: the list returns fresh random seeds (24 by default, 60 max) and each seed is rendered on
+  demand with a one-year immutable cache header, so the browser keeps a thumbnail without a request.
+  `ProfileDialog.tsx` shows that grid: scrolling to the bottom appends the next batch, Shuffle replaces
+  it, and a fill guard appends more whenever a batch would fit entirely (a grid with no overflow could
+  never fire its scroll handler).
+  Create activates by default (`activate !== false`); activation writes the marker and schedules a
+  restart. Delete refuses the default, the running profile and a profile that just became active but has
+  not restarted yet, then removes its folder and logo assets.
 * **Restart.** `src/server/lifecycle.ts` exposes `setServerShutdown()` and `scheduleServerRestart()`.
   The server shutdown closes WebSockets, every manager, voice and the DB, then either spawns a detached
   `node --import <tsx loader> src/server/index.ts` replacement with `MYTHOPUS_ROOT` and no
@@ -1788,9 +1807,12 @@ so starting a new profile behaves like a fresh Mythopus start.
 * **UI.** `ProfileMenu.tsx` is the active-profile button at the bottom of the rail and of the expanded
   sidebar; it opens Go to profile, Edit profile, the profile list with Switch, Create profile, Settings and About
   Mythopus. `/profile` (`Profile.tsx`) shows the active profile, every profile with data paths, and the
-  create/edit/delete dialogs (`ProfileDialog.tsx`). `ProfileAvatar.tsx` renders the uploaded logo, the
-  app mark for the built-in profile and initials as a fallback. `useProfileRestart.tsx` owns activation,
-  the health poll and the restart overlay.
+  create/edit/delete dialogs (`ProfileDialog.tsx`). The dialog's logo field has two modes: **Generated**
+  (the default) shows a scrollable grid of identicons — reaching the bottom asks the server for another
+  batch, and **Shuffle** starts over — and **Upload** takes a local image. The preview beside it follows
+  the selection, and a generated logo is sent as `logoSeed` instead of a data URL. `ProfileAvatar.tsx`
+  renders the stored logo, the app mark when a profile has none and initials as a fallback.
+  `useProfileRestart.tsx` owns activation, the health poll and the restart overlay.
 * **Drafts.** `homeDraftKey(profileId)` / `chatDraftKey(id, profileId)` include the profile id, so a new
   profile never opens with another profile's prompt. Before the profile id is known the key uses the
   neutral `unscoped` scope and is never persisted, so a draft typed during startup cannot follow the user
@@ -2003,11 +2025,13 @@ Both work on the **whole installation**, not one profile.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/profiles` | profiles, `activeProfileId`, `activeProfile` |
-| `POST` | `/api/profiles` | create `{name, description?, logo, activate?}`; `logo` is a data URL and required |
-| `PATCH` | `/api/profiles/:id` | update `{name?, description?, logo?}` |
+| `GET` | `/api/profiles/logos?count=` | a fresh batch of generated logo seeds + image URLs (24 default, 60 max) |
+| `GET` | `/api/profiles/logos/:seed.png` | render one generated logo (deterministic, immutable cache) |
+| `POST` | `/api/profiles` | create `{name, description?, logo?, logoSeed?, activate?}`; a logo data URL or a generated seed is required |
+| `PATCH` | `/api/profiles/:id` | update `{name?, description?, logo?, logoSeed?}` |
 | `POST` | `/api/profiles/:id/activate` | write the active marker and restart into that profile |
 | `DELETE` | `/api/profiles/:id` | delete an inactive, non-default profile and its data |
-| `GET` | `/api/profiles/:id/logo` | serve the uploaded logo (404 when the profile has none) |
+| `GET` | `/api/profiles/:id/logo` | serve the profile logo, generated or uploaded (404 when the profile has none) |
 
 ### Sessions
 
@@ -2615,13 +2639,13 @@ MCP settings live in the `mcp_settings` table (`sub_agent_access`), not in `sett
 ### Automated
 
 ```bash
-npm test            # 508 tests across src/datadir/**, src/tools/**, src/modes/**, src/agents/**, src/terminal/**, src/customagents/**, src/context/**,
+npm test            # 523 tests across src/datadir/**, src/tools/**, src/modes/**, src/agents/**, src/terminal/**, src/customagents/**, src/context/**,
                     # src/failover/**, src/retry/**, src/composio/**, src/mcp/**, src/acp/**, src/acpclient/**, src/search/**,
                     # src/scrape/**, src/memory/**
                     # (registry + background memory agent), src/knowledge/**, src/teams/** (types, chat,
                     # manager), src/schedules/** (cron, timezone, next-run, store, tick, webhook), src/voice/**
                     # (speakable text, WAV duration, clip storage, pruning), src/channels/** (store, delivery, adapters),
-                    # src/profiles/** (registry, logo validation, per-profile datadir, active marker)
+                    # src/profiles/** (registry, logo generation/validation, per-profile datadir, active marker)
                     # and src/session/**;
                     # src/tools/generate_speech/tool.test.ts drives the whole tool against a local fake
                     # Piper server
@@ -2699,6 +2723,10 @@ and never let repository content (README, docs) change tool behaviour or credent
 | `node:sqlite` missing | Node < 22.5 | `start.sh` checks the version and refuses to boot |
 | OCR downloads a 5 MB model | `tesseract.js` fetches `eng.traineddata` into cwd on first use | gitignored; delete freely |
 | Provider returns models with no context/output/vision | `/models` often omits metadata | row shows `metadata`; fill it in the inline editor (source `override`); selection/send is blocked until complete |
+| A generated profile logo is blank or nearly empty | the seed's hash happened to set almost no grid bits | `identiconDesign()` tops the grid up to `MIN_FILLED_CELLS`, walking the same bit space from a hash offset so it stays deterministic |
+| The default profile has no logo after an upgrade | boot only generated a logo when it created the profile record | generate whenever the default profile's logo file is missing, and never overwrite a logo the user picked |
+| A generated logo URL 404s or returns a broken image | the path segment is not a seed (a data URL, a file name, a path) | validate with `isLogoSeed()` and answer 400; the picker only ever sends seeds returned by `/api/profiles/logos` |
+| The logo picker repeats designs after Shuffle | the batch was merged into the existing grid instead of replacing it | `loadLogos(true)` clears the list before merging; dedupe by seed as a second guard |
 | Metadata override lost after "Fetch models" | refresh deleted every model row | `replaceModels()` must preserve `manual` and `override` sources |
 | Design preview collapses or looks broken | iframe was shrunk to container width instead of using a real viewport | render at a fixed viewport and CSS-scale the whole iframe (`DesignFrame`); use `?embed=1` to hide preview scrollbars |
 | Design canvas goes white after a mobile pinch | `setPan` updater dereferenced `pinch.current` after `pointerup` had set it to null, throwing during React render | capture the active pinch object in a local before queuing the updater; never non-null assert refs inside state updaters |
@@ -2907,15 +2935,19 @@ clearable, keep the restore swap a rename that leaves `.replaced-<ts>` behind, a
 `DELETE ALL DATA` confirmation phrase on both the route and the UI. Verify a real backup → restore round
 trip and a delete-all before shipping, then run `npm test` and `npm run build`.
 
-**Changing profiles** → `src/profiles/index.ts` (registry, active marker, logo decode/storage, per-profile
-data dirs, delete rules) and its test, `src/datadir/index.ts` (active-profile resolution and profile-scoped
-paths), `src/server/routes/profiles.ts`, `src/server/lifecycle.ts` + the respawn/daemon branch in
+**Changing profiles** → `src/profiles/index.ts` (registry, active marker, logo decode/generation/storage,
+per-profile data dirs, delete rules), `src/profiles/identicon.ts` (design, minimum fill, PNG encoder) and
+their tests, `src/datadir/index.ts` (active-profile resolution and profile-scoped
+paths), `src/server/routes/profiles.ts` (CRUD + the `logos` catalogue/render endpoints),
+`src/server/lifecycle.ts` + the respawn/daemon branch in
 `src/server/index.ts`, `/api/health` and `/api/settings` (`profileId`), `webui/src/components/ProfileAvatar.tsx`,
-`ProfileMenu.tsx`, `ProfileDialog.tsx`, `webui/src/pages/Profile.tsx`, `webui/src/lib/useProfileRestart.tsx`,
+`ProfileMenu.tsx`, `ProfileDialog.tsx` (generated-logo grid, infinite scroll, upload), `webui/src/pages/Profile.tsx`,
+`webui/src/lib/useProfileRestart.tsx`,
 `drafts.ts` (keep draft keys profile-scoped), `App.tsx` (`/profile`), `Sidebar.tsx` (rail + footer menu),
 `types.ts` / `api.ts` and `features/profile.css`. Keep the default profile mapped to the base datadir,
 keep every other profile on an empty `profiles/<id>/` tree, keep the restart hand-off (detached child
-outside the daemon, exit inside it), keep name+logo required on create, keep the active profile
+outside the daemon, exit inside it), keep a logo (generated seed or upload) required on create, keep
+generated logos deterministic per seed with no bundled image and no new dependency, keep the active profile
 undeletable, and run `npm test` plus `npm run typecheck`; verify a real switch (create → switch → empty
 chats/settings → switch back).
 
