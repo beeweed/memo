@@ -1472,6 +1472,8 @@ function AutomationEditor({ initial, timezone, timezones, workspace, agents, onC
                     <label className="auto-check auto-check-wide">
                       <input
                         type="checkbox"
+                        className="switch"
+                        role="switch"
                         checked={webhook.appendPayload}
                         onChange={(event) => patchWebhook({ appendPayload: event.target.checked })}
                         disabled={busy}
@@ -1518,6 +1520,8 @@ function AutomationEditor({ initial, timezone, timezones, workspace, agents, onC
             <label className="auto-check auto-foot-toggle">
               <input
                 type="checkbox"
+                className="switch"
+                role="switch"
                 checked={draft.enabled}
                 onChange={(event) => patch({ enabled: event.target.checked })}
                 disabled={busy}

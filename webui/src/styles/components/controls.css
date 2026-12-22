@@ -140,3 +140,65 @@ button.chip:hover {
   outline-offset: 2px;
 }
 
+
+/* ---------- switch ---------- */
+
+/* One sliding switch for every boolean toggle. Multi-select lists keep a plain
+   checkbox: a switch promises an immediate on/off, not "pick some of these". */
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #3f3f3f;
+  border-radius: 999px;
+  background: #2a2a2a;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #a8a8a8;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.switch:hover:not(:disabled) {
+  border-color: #565656;
+  background: #313131;
+}
+
+.switch:checked {
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.switch:checked::after {
+  background: #0a0a0a;
+  transform: translateX(14px);
+}
+
+.switch:checked:hover:not(:disabled) {
+  background: #fff;
+  border-color: #fff;
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.switch:focus-visible {
+  outline: 2px solid rgba(237, 237, 237, 0.4);
+  outline-offset: 2px;
+}

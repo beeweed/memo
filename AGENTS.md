@@ -2492,6 +2492,9 @@ per-page head, container or empty state:
   + `.stat` is the one metric strip; `.empty-state` (or `.empty-state.compact` inside a panel) is the one
   empty state, with at most one call to action.
 * Counts read through `plural(n, "connector")` (`webui/src/lib/plural.ts`), never `${n} connectors`.
+* A single on/off control is `input type="checkbox" className="switch" role="switch"` (the sliding switch in
+  `components/controls.css`), never a tick box. Multi-select lists (tool allow-lists, turn selection, the
+  CEO's teams, webhook methods) keep a plain checkbox: a switch promises one immediate state.
 * Section labels are sentence case, 12px, `var(--faint)`. No `text-transform: uppercase`, no
   `letter-spacing` on labels, no per-page copies of these rules in `styles/features/*.css`.
 

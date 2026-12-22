@@ -191,6 +191,8 @@ export function ProfileDialog({ open, mode, profile, onClose, onSaved, onRestart
           <label className="profile-switch-now">
             <input
               type="checkbox"
+              className="switch"
+              role="switch"
               checked={activate}
               onChange={(event) => setActivate(event.target.checked)}
               disabled={busy}

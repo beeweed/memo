@@ -347,11 +347,6 @@ export function MemoryPage() {
                       <div className="list-row-title">
                         <span className="list-row-name mono">{memory.filename}</span>
                         {memory.builtin ? <span className="tag">built-in</span> : <span className="tag">custom</span>}
-                        {memory.sendWithFirstRequest ? (
-                          <span className="tag ok">first request</span>
-                        ) : (
-                          <span className="tag warn">not sent</span>
-                        )}
                       </div>
                       <p className="list-row-sub">{memory.description || "No description"}</p>
                       <div className="list-row-meta">
@@ -364,6 +359,8 @@ export function MemoryPage() {
                       <label className="memory-switch" title="Append this file to the first message of a chat">
                         <input
                           type="checkbox"
+                          className="switch"
+                          role="switch"
                           checked={memory.sendWithFirstRequest}
                           disabled={busyId === memory.id}
                           onChange={() => void toggleSend(memory)}
@@ -494,6 +491,8 @@ export function MemoryPage() {
               <label className="check-row">
                 <input
                   type="checkbox"
+                  className="switch"
+                  role="switch"
                   checked={editor.sendWithFirstRequest}
                   onChange={(event) => setEditor({ ...editor, sendWithFirstRequest: event.target.checked })}
                   disabled={editorBusy || editor.loading}
