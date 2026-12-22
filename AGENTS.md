@@ -77,10 +77,21 @@ npm run build                   # typecheck + vite build into webui/dist (backen
 
 ./start.sh                      # install-if-needed, start backend + UI detached, logs in .run/
 ./stop.sh                       # free ports 1000/2000 (lsof → ss → netstat → /proc → pkill)
+
+./scripts/setup.sh              # Node check, backend + UI deps, git hooks
+./scripts/dev.sh                # backend watch + Vite foreground (Ctrl+C stops both)
+./scripts/check.sh              # lint + typecheck only
+./scripts/test.sh <area>        # one test area (--list); no args = full suite
+./scripts/run-full-test.sh      # lint + typecheck + tests + UI build
+./scripts/clean.sh              # webui/dist, .run, root logs (--all: node_modules)
 ```
 
 `start.sh` writes `.run/backend.pid`, `.run/webui.pid`, `.run/backend.log`, `.run/webui.log`.
 Both processes are detached (`setsid`/`nohup`), so closing the terminal or the browser does not stop them.
+
+Git hooks live in `.husky/` (installed by the `prepare` script on `npm install`, or `./scripts/setup.sh`):
+`pre-commit` runs `npm run lint`, `pre-push` runs `npm run typecheck` (so the UI dependencies must be
+installed).
 
 Tests use the **real filesystem** in a temp dir; there are no mocks. Do not introduce mocks for tools —
 if a test needs an external binary that may be missing, assert on the graceful failure path instead.
