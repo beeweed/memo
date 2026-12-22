@@ -5,11 +5,8 @@ import {
   Check,
   Copy,
   ExternalLink,
-  Gamepad2,
   Globe,
-  Hash,
   Loader2,
-  MessageCircle,
   MessagesSquare,
   Plug,
   Plus,
@@ -31,15 +28,7 @@ import type {
   ChannelsResponse,
 } from "../lib/types.ts";
 import { WorkspacePicker } from "../components/WorkspacePicker.tsx";
-
-const KIND_ICONS: Record<ChannelKind, typeof Send> = {
-  telegram: Send,
-  whatsapp: MessageCircle,
-  wechat: MessagesSquare,
-  discord: Gamepad2,
-  slack: Hash,
-  webchat: Globe,
-};
+import { ChannelLogo } from "../components/ChannelLogo.tsx";
 
 const KIND_LABELS: Record<ChannelKind, string> = {
   telegram: "Telegram",
@@ -404,18 +393,16 @@ export function ChannelsPage() {
           ) : (
             <div className="channels-grid">
               {filtered.map((channel) => {
-                const Icon = KIND_ICONS[channel.kind];
+                const entry = catalogByKind[channel.kind];
                 const busy = busyId === channel.id;
                 return (
                   <article className="channel-card" key={channel.id}>
                     <div className="channel-card-head">
-                      <span className={`channel-icon ${channel.kind}`}>
-                        <Icon size={18} />
-                      </span>
+                      <ChannelLogo kind={channel.kind} />
                       <div className="channel-card-title">
                         <strong>{channel.name}</strong>
                         <span>
-                          {KIND_LABELS[channel.kind]} · {catalogByKind[channel.kind]?.transport ?? ""}
+                          {KIND_LABELS[channel.kind]} · {entry?.transport ?? ""}
                         </span>
                       </div>
                       <span className={`channel-status ${channel.status}${channel.enabled ? "" : " paused"}`}>
@@ -550,19 +537,14 @@ export function ChannelsPage() {
 
             {!form && dialog.mode === "create" ? (
               <div className="channel-kind-grid">
-                {catalog.map((item) => {
-                  const Icon = KIND_ICONS[item.kind];
-                  return (
-                    <button key={item.kind} className="channel-kind" onClick={() => chooseKind(item.kind)}>
-                      <span className={`channel-icon ${item.kind}`}>
-                        <Icon size={18} />
-                      </span>
-                      <strong>{item.label}</strong>
-                      <span>{item.tagline}</span>
-                      <small>{item.transport}</small>
-                    </button>
-                  );
-                })}
+                {catalog.map((item) => (
+                  <button key={item.kind} className="channel-kind" onClick={() => chooseKind(item.kind)}>
+                    <ChannelLogo kind={item.kind} />
+                    <strong>{item.label}</strong>
+                    <span>{item.tagline}</span>
+                    <small>{item.transport}</small>
+                  </button>
+                ))}
               </div>
             ) : form && entry ? (
               <div className="channel-form">

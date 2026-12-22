@@ -102,6 +102,15 @@
 .channel-icon.slack { color: #e0a5c8; }
 .channel-icon.webchat { color: #d7d7d7; }
 
+/* The brand mark loaded from the channel's own site, sized to sit inside the tile. */
+.channel-icon img {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+  display: block;
+  border-radius: 5px;
+}
+
 .channel-card-title {
   flex: 1;
   min-width: 0;

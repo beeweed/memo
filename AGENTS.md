@@ -1335,7 +1335,9 @@ streaming, refresh replay, abort, queue, context management, export and the side
   stream and finalizes on the first `status` that leaves `running` (`idle` → success, `aborted`,
   `interrupted`, anything else → error with the last `error` event). A 10 s poll plus a per-run timeout
   (`max_runtime_minutes`) guarantees a run can never stay `running` forever. `stop()` aborts the session
-  and finalizes as `aborted`.
+  and finalizes as `aborted`. Finalizing closes the run row **and** the schedule's `last_status` in one
+  transaction (`scheduleStore.finishRunAndSchedule`), so a reader can never see a finished run next to a
+  schedule that still says `running`.
 * **Boot recovery.** `scheduleStore.markRunningInterrupted()` marks runs a crash left `running`, then
   `recover()` re-arms enabled schedules whose `next_run_at` is missing. `shutdown()` clears the timer,
   unsubscribes and clears run timeouts.
@@ -1602,7 +1604,11 @@ SSE, the event log, the queue and context management are unchanged.
   user creates a WhatsApp/WeChat webhook or shares a webchat link.
 * **UI**: `/channels` (`pages/Channels.tsx`) lists cards with status, conversations, widget/webhook
   links and actions (Open widget, Copy link, Disconnect, Test for non-webchat kinds, Configure, Guide,
-  Delete), plus the catalogue dialog and the per-kind setup guide. The rail button is in `Sidebar.tsx`;
+  Delete), plus the catalogue dialog and the per-kind setup guide. Each card and catalogue tile shows the
+  channel's real mark through `ChannelLogo.tsx` → `GET /api/channels/logos/:kind`: the backend
+  (`src/channels/logo.ts`) fetches the brand's own favicon (Google's favicon resolver as the second
+  attempt), caches the bytes in `.mythopus/cache/channel-logos/` for 7 days, and the UI falls back to the
+  per-kind glyph; the built-in webchat shows the Mythopus mark. The rail button is in `Sidebar.tsx`;
   styles live in `features/channels.css`. `docs/channels.md` is the platform-by-platform setup guide.
 
 ### 6.23 Provider retries (`src/retry/`)
@@ -1911,6 +1917,7 @@ Both work on the **whole installation**, not one profile.
 | `POST` | `/api/channels/:id/connect` · `/disconnect` | start (validating credentials) / stop the adapter |
 | `POST` | `/api/channels/:id/test` | send a test message to the last conversation |
 | `GET` | `/api/channels/:id/conversations` | conversation links with session and delivery state |
+| `GET` | `/api/channels/logos/:kind` | the channel's brand icon, fetched server-side and cached for 7 days |
 | `GET`/`POST` | `/api/channels/webhooks/whatsapp/:id` | Meta verification + inbound messages |
 | `GET`/`POST` | `/api/channels/webhooks/wechat/:id` | WeChat verification + inbound XML |
 | `GET` | `/api/channels/webchat/:id/widget` | standalone webchat page |
@@ -2718,6 +2725,7 @@ and never let repository content (README, docs) change tool behaviour or credent
 | Webhook signatures never match | the body was parsed by `express.json` first, so the bytes changed | mount `automationHooksRouter` before `express.json` and sign the raw buffer |
 | A webhook keeps running twice for one delivery | senders retry and no idempotency window was configured | set `idempotencyHeader` + `idempotencyWindowSeconds`, or a cooldown |
 | A scheduled chat never leaves `running` | the run subscribed after the session had already finished, or the status event was missed | the 10 s poll and the `max_runtime_minutes` timeout finalize it; keep both |
+| A run row says `error` while its schedule still says `running` | the run row and the schedule row were written in two statements, so a reader could land between them | close both in one transaction (`scheduleStore.finishRunAndSchedule`); never split them again |
 | An automation editor preview disagrees with the real run | the preview used its own date math | both must call `nextRunAfter()` |
 | A `once` automation stays enabled after firing | `tick()` did not clear it | `tick()` sets `enabled = false` when `nextRunAfter()` returns null |
 | The Automations page does not refresh while a run streams | the page polled instead of listening | subscribe to `schedule` / `schedule_run` on `/api/ws` |
@@ -2733,6 +2741,7 @@ and never let repository content (README, docs) change tool behaviour or credent
 | A stray `piper_server.py` survives a crash | the pid file was trusted blindly | `ensure()` probes `/health` and the pid before reusing; `stop()` kills the recorded pid |
 | The first answer after boot has no audio | `voiceManager.init()` was awaited before the listener | it is `void`-ed at boot; `speak()` starts the server on demand through `ensure()` |
 | A webchat file link returns 500 `Not Found` | `res.sendFile` ignores dot-directories by default and `.mythopus` is one | pass `{ dotfiles: "allow" }` |
+| The WhatsApp card shows the generic glyph instead of its logo | the card hotlinked `whatsapp.com/favicon.ico`, which answers `400` to a cross-site image request, and Google's resolver is unreachable on some networks | fetch and cache the icon server-side (`/api/channels/logos/:kind` → `src/channels/logo.ts`); never load it from the browser |
 | A channel error is sent twice | `manager.start` already emits an `error` event and an `error` status before rethrowing | do not send another error from the channel's catch |
 | A new channel shows `disconnected` until the next refresh | the adapter's `setStatus` writes asynchronously while `create` reads the row | capture the last status in `connect()` and await `applyStatus` before returning |
 | Webchat **Test** says "send one message first" | webchat has no configured chat id, so there is no conversation to answer | expected; Test is hidden for webchat, open the widget instead |
@@ -3011,7 +3020,7 @@ best-effort (never fatal), keep one clip per turn (`spokeWithTool`), keep snapsh
 Verify with `npm test` and the manual recipe in §10.
 
 **Changing channels** → `src/channels/*` (types, catalog, store, manager, blocked, util, widget,
-adapters), `src/db/schema.ts` (`channels`, `channel_conversations`, `channel_state`, `channel_outbox`,
+logo, adapters), `src/db/schema.ts` (`channels`, `channel_conversations`, `channel_state`, `channel_outbox`,
 `sessions.channel_id`) + `src/worker/writer.ts` allow-list, `src/server/routes/channels.ts` (keep the
 webhook router before `express.json`), `src/server/index.ts` (mount + init), `src/datadir/index.ts`,
 `src/agents/agent.ts` (`channel` option + no generative-UI prompt), `webui/src/pages/Channels.tsx`,

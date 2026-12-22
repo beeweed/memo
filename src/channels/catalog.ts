@@ -11,6 +11,7 @@ export const CHANNEL_CATALOG: Record<ChannelKind, ChannelCatalogEntry> = {
     tagline: "Chat with your agent from the Telegram app on any phone.",
     transport: "Long polling (no public URL needed)",
     docs: "https://core.telegram.org/bots/api",
+    website: "https://telegram.org",
     fields: [
       {
         key: "botToken",
@@ -63,6 +64,7 @@ export const CHANNEL_CATALOG: Record<ChannelKind, ChannelCatalogEntry> = {
     tagline: "Use the WhatsApp Cloud API to reach the agent from any phone.",
     transport: "Webhook (needs a public HTTPS URL)",
     docs: "https://developers.facebook.com/docs/whatsapp/cloud-api",
+    website: "https://www.whatsapp.com",
     fields: [
       {
         key: "phoneNumberId",
@@ -141,6 +143,7 @@ export const CHANNEL_CATALOG: Record<ChannelKind, ChannelCatalogEntry> = {
     tagline: "Connect a WeChat Official Account for mobile access in China.",
     transport: "Webhook (needs a public URL and a verified account)",
     docs: "https://developers.weixin.qq.com/doc/offiaccount/Message_Management/Receiving_standard_messages.html",
+    website: "https://www.wechat.com",
     fields: [
       {
         key: "appId",
@@ -205,6 +208,7 @@ export const CHANNEL_CATALOG: Record<ChannelKind, ChannelCatalogEntry> = {
     tagline: "Run the agent from a Discord channel or DM.",
     transport: "REST polling with a bot token",
     docs: "https://discord.com/developers/docs/resources/message",
+    website: "https://discord.com",
     fields: [
       {
         key: "botToken",
@@ -262,6 +266,7 @@ export const CHANNEL_CATALOG: Record<ChannelKind, ChannelCatalogEntry> = {
     tagline: "Talk to the agent in a Slack channel or DM.",
     transport: "Web API polling with a bot token",
     docs: "https://api.slack.com/methods",
+    website: "https://slack.com",
     fields: [
       {
         key: "botToken",

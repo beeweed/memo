@@ -5,6 +5,7 @@ import { rm } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { channelManager } from "../../channels/manager.ts";
 import { catalogEntry, catalogList, missingChannelFields } from "../../channels/catalog.ts";
+import { channelLogo } from "../../channels/logo.ts";
 import {
   countConversations,
   createChannel,
@@ -337,6 +338,20 @@ channelsRouter.post("/", async (req, res) => {
 
 channelsRouter.get("/catalog", (_req, res) => {
   res.json({ catalog: catalogList() });
+});
+
+channelsRouter.get("/logos/:kind", async (req, res, next) => {
+  try {
+    const kind = req.params.kind as ChannelKind;
+    if (!CHANNEL_KINDS.includes(kind)) return res.status(404).json({ error: "Unknown channel kind" });
+    const logo = await channelLogo(kind, datadir.cache);
+    if (!logo) return res.status(404).json({ error: "Logo unavailable" });
+    res.setHeader("content-type", logo.contentType);
+    res.setHeader("cache-control", "public, max-age=86400");
+    res.send(logo.body);
+  } catch (err) {
+    next(err);
+  }
 });
 
 channelsRouter.get("/:id", async (req, res, next) => {
