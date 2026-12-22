@@ -1532,6 +1532,8 @@ export interface ChannelCatalogEntry {
   tagline: string;
   transport: string;
   docs: string;
+  /** Public brand site; the channel card loads its logo from here. Absent for the built-in widget. */
+  website?: string;
   fields: ChannelField[];
   guide: ChannelGuideStep[];
 }

@@ -121,6 +121,8 @@ export interface ChannelCatalogEntry {
   /** How messages arrive, shown on the card and in the guide. */
   transport: string;
   docs: string;
+  /** Public brand site; the channel card loads its logo from here. Absent for the built-in widget. */
+  website?: string;
   fields: ChannelField[];
   guide: ChannelGuideStep[];
 }
