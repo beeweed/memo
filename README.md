@@ -124,6 +124,20 @@ npm start                       # http://localhost:1000
 
 Ports can be overridden with `BACKEND_PORT` / `WEB_PORT` (and `PORT` for the backend).
 
+Contributor scripts (bash — use Git Bash or WSL on Windows):
+
+```bash
+./scripts/setup.sh              # Node check, backend + UI deps, git hooks
+./scripts/dev.sh                # backend watch + Vite in one terminal (Ctrl+C stops both)
+./scripts/check.sh              # lint + typecheck
+./scripts/test.sh tools         # one test area (./scripts/test.sh --list)
+./scripts/run-full-test.sh      # lint + typecheck + tests + UI build (pre-PR gate)
+./scripts/clean.sh              # remove build output and logs (--all also removes node_modules)
+```
+
+They are also exposed as `npm run setup`, `npm run dev:all`, `npm run check`, `npm run verify` and
+`npm run clean`.
+
 ---
 
 ## Run as a daemon (always on)
@@ -887,6 +901,12 @@ moved to `mythopus.*` on first load.
 | `npm run daemon:start` · `daemon:stop` · `daemon:status` · `daemon:logs` | shortcuts for the four commands used daily |
 | `npm run daemon:install` · `daemon:uninstall` | register or remove the boot service |
 | `./start.sh` / `./stop.sh` | run/stop both services (development) |
+| `./scripts/setup.sh` | check Node, install backend + UI deps, install git hooks |
+| `./scripts/dev.sh` | backend watch + Vite in one terminal |
+| `./scripts/check.sh` | lint + typecheck only |
+| `./scripts/test.sh [area…]` | full suite or selected areas (`--list`, `--watch`) |
+| `./scripts/run-full-test.sh` | lint + typecheck + tests + UI build |
+| `./scripts/clean.sh` | remove `webui/dist`, `.run` and root logs (`--all`: `node_modules`) |
 
 ---
 
