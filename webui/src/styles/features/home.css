@@ -27,20 +27,6 @@
   user-select: none;
 }
 
-.home-brand-version {
-  display: inline-grid;
-  place-items: center;
-  height: 17px;
-  padding: 0 5px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  color: var(--faint);
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  line-height: 1;
-}
-
 .home-inner {
   width: 100%;
   max-width: 720px;

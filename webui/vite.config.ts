@@ -1,11 +1,20 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 const WEB_PORT = Number(process.env.WEB_PORT ?? 2000);
 const API_TARGET = process.env.API_TARGET ?? "http://127.0.0.1:1000";
 
+const { version: APP_VERSION } = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"),
+) as { version: string };
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __MYTHOPUS_VERSION__: JSON.stringify(APP_VERSION),
+  },
   server: {
     port: WEB_PORT,
     host: true,

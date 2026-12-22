@@ -19,6 +19,7 @@
 
 /* Shared controls, the page shell every non-chat screen uses, and the home screen */
 @import "./components/controls.css";
+@import "./components/badge.css";
 @import "./components/page.css";
 @import "./features/home.css";
 

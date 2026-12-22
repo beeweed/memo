@@ -83,7 +83,8 @@
   padding: 16px 10px 2px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  align-items: flex-start;
+  gap: 6px;
   color: var(--faint);
   font-size: 10.5px;
   border-top: 1px solid var(--line);

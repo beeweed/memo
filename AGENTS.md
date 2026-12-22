@@ -371,13 +371,13 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
 │   │   └── logger.ts          ← leveled logger
 │   └── worker/writer.ts       ← worker_threads SQLite writer (batched transactions)
 └── webui/
-    ├── vite.config.ts         ← port 2000, `/api` proxy (ws: true), host:true
+    ├── vite.config.ts         ← port 2000, `/api` proxy (ws: true), host:true, injects `__MYTHOPUS_VERSION__` from the root package.json
     ├── index.html
     ├── public/favicon.svg     ← app icon (logo on a black tile)
     └── src/
         ├── main.tsx           ← StrictMode + router
         ├── App.tsx            ← layout, icon rail, WS subscription, routes (/chat/*, /profile, /settings, /archive, /skills, /sub-agents, /custom-agents, /artifacts, /slides, /designs, /connectors, /side-by-side)
-        ├── pages/Home.tsx     ← prompt box with agent/workspace/model pickers, Home-only brand + V1 badge → /chat/session=<id>
+        ├── pages/Home.tsx     ← prompt box with agent/workspace/model pickers, Home-only brand + version badge → /chat/session=<id>
         ├── pages/Chat.tsx     ← session view: SessionStream, composer, abort, context dashboard, draft handoff, header menu, dialogs
         ├── pages/Settings.tsx ← settings page: Models / Preferences / Context / Retries / Failover / Modes / Memory / Search / Connectors / MCP / ACP / ACP agents / Voice / Data / About
         ├── pages/Profile.tsx  ← profile list, active profile hero, create/edit dialog, switch and delete
@@ -435,6 +435,7 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
         │   ├── QueuedPrompts.tsx ← pending prompt list above the chat composer with remove actions
         │   ├── ModelPicker.tsx ← current provider's model list with search + switch
         │   ├── ProviderLogo.tsx ← provider favicon/initials logo and website link (shared by settings and composer)
+        │   ├── VersionBadge.tsx ← app version pill from `__MYTHOPUS_VERSION__` (Home brand + Settings rail foot)
         │   ├── ConnectorLogo.tsx ← connector logo with website favicon + initials fallbacks
         │   ├── McpLogo.tsx    ← MCP server logo (favicon/initials, local servers use McpIcon)
         │   ├── McpIcon.tsx    ← official Model Context Protocol mark (inline SVG, currentColor)
@@ -2218,7 +2219,11 @@ lives in `connector_settings` and `connectors`.
 * `/chat/session=<id>` → `Chat`. **Not a React Router param.** `App.tsx` matches `/chat/*` and parses
   `location.pathname`. Do not "fix" it into `:id`. `ChatRoute` keys `Chat` by id so switching chats
   resets local state.
-* Home shows a top-left `Mythopus` wordmark with a minimal `V1` badge only while the sidebar is closed.
+* Home shows a top-left `Mythopus` wordmark with the app version badge only while the sidebar is closed.
+  The badge text comes from the root `package.json` version, injected at build/dev time as `__MYTHOPUS_VERSION__`
+  by `webui/vite.config.ts` (declared in `webui/src/env.d.ts`), so a release only bumps `package.json`.
+  `components/VersionBadge.tsx` renders it as a frosted pill (`.version-badge` in `components/badge.css`):
+  `#9bd9fe` text on a translucent tint of the same hue. Settings → left rail shows the same badge in its foot.
   The sidebar's open state lives in `Shell` so the Home brand can hide immediately when it expands.
 * Home send flow: `navigate('/chat/session=' + id, {state:{draft, attachments}})`; `Chat` consumes the
   draft exactly once — guarded by a ref, because StrictMode double-invokes effects (unguarded = double send).
