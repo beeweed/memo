@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import { copyText } from "../lib/clipboard.ts";
 import type { MemoryFile, MemoryResponse } from "../lib/types.ts";
 
@@ -242,41 +243,28 @@ export function MemoryPage() {
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Memory</h1>
           <p>Long-term state the agent reads and rewrites to evolve between sessions.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn" onClick={() => navigate("/settings")}>
+            <Settings2 size={15} /> Settings
+          </button>
+          <button className="btn primary" onClick={openCreate}>
+            <Plus size={15} /> New file
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Memory files</h2>
-              <p>
-                Stored in <code>{data?.dir ?? ".mythopus/memory"}</code> and registered in <code>memory.json</code>.
-                Files marked for the first request are appended to the first message of every chat.
-              </p>
-            </div>
-            <div className="skills-actions">
-              <button className="btn" onClick={() => navigate("/settings")}>
-                <Settings2 size={15} /> Memory settings
-              </button>
-              <button className="btn primary" onClick={openCreate}>
-                <Plus size={15} /> New memory file
-              </button>
-            </div>
-          </div>
-
+      <main className="page-body">
+        <div className="page-inner">
           {error && <div className="error-box">{error}</div>}
           {notice && (
             <div className="skill-notice">
@@ -304,114 +292,124 @@ export function MemoryPage() {
             </div>
           )}
 
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Files</span>
-              <strong>{data?.count ?? 0}</strong>
-            </div>
-            <div className="settings-summary-item">
-              <span>Sent on first request</span>
-              <strong>{sentCount}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Storage</span>
-              <strong className="mono-ellipsis">{data?.dir ?? "—"}</strong>
-            </div>
-          </div>
-
-          <div className="search">
-            <Search size={16} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search memory files…" />
-            {query && (
-              <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="loading-block">
-              <span className="spinner" />
-              <span>Loading memory…</span>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <Brain size={28} />
-              <strong>{files.length ? "No memory files match your search" : "No memory files yet"}</strong>
-              <span>
-                {files.length
-                  ? "Try a different name, description or path."
-                  : "Mythopus creates MEMORY.md, USER.md, SOUL.md and TEMP-MEMORY.md automatically. Create another file here if the agent needs its own store."}
+          <section className="panel">
+            <div className="panel-toolbar">
+              <div className="search">
+                <Search size={16} />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search memory files…"
+                />
+                {query && (
+                  <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <span className="panel-count">
+                {filtered.length === files.length
+                  ? `${plural(files.length, "file")} · ${sentCount} sent`
+                  : `${filtered.length} of ${files.length}`}
               </span>
-              {!files.length && (
-                <button className="btn primary" onClick={openCreate}>
-                  <Plus size={15} /> Create memory file
-                </button>
-              )}
             </div>
-          ) : (
-            <div className="memory-list">
-              {filtered.map((memory) => (
-                <article className="memory-card" key={memory.id}>
-                  <div className="memory-card-head">
-                    <span className="memory-icon">
-                      <FileText size={17} />
-                    </span>
-                    <div className="memory-card-title">
-                      <span className="memory-name">{memory.filename}</span>
-                      <span className="memory-badges">
-                        {memory.builtin ? <span className="badge">built-in</span> : <span className="badge">custom</span>}
-                        {memory.sendWithFirstRequest ? (
-                          <span className="badge ok">first request</span>
-                        ) : (
-                          <span className="badge warn">not sent</span>
-                        )}
-                      </span>
-                    </div>
-                    <label className="memory-switch" title="Append this file to the first message of a chat">
-                      <input
-                        type="checkbox"
-                        checked={memory.sendWithFirstRequest}
-                        disabled={busyId === memory.id}
-                        onChange={() => void toggleSend(memory)}
-                      />
-                      <span>Send with first request</span>
-                    </label>
-                  </div>
 
-                  <p className="memory-desc">{memory.description || "No description"}</p>
-                  <div className="memory-path" title={memory.file}>
-                    {memory.file}
+            {loading ? (
+              <div className="page-loading">
+                <span className="spinner" />
+                <span>Loading memory…</span>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="empty-state">
+                <Brain size={22} />
+                <strong>{files.length ? "No memory files match your search" : "No memory files yet"}</strong>
+                <p>
+                  {files.length
+                    ? "Try a different name, description or path."
+                    : "Mythopus creates MEMORY.md, USER.md, SOUL.md and TEMP-MEMORY.md automatically. Create another file here if the agent needs its own store."}
+                </p>
+                {!files.length && (
+                  <div className="page-actions">
+                    <button className="btn primary" onClick={openCreate}>
+                      <Plus size={15} /> Create memory file
+                    </button>
                   </div>
-                  <div className="memory-foot">
-                    <span className="memory-muted">Updated {formatDate(memory.updatedAt)}</span>
-                    <span className="memory-actions">
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        onClick={() => void copy(memory.file, memory.id)}
-                        title="Copy file path"
-                      >
-                        {copied === memory.id ? <Check size={15} /> : <Copy size={15} />}
-                      </button>
-                      <button type="button" className="icon-btn" onClick={() => void openEdit(memory)} title="Edit memory file">
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn skill-delete"
-                        onClick={() => setDeleteTarget(memory)}
-                        disabled={memory.builtin}
-                        title={memory.builtin ? "Built-in files cannot be deleted" : "Delete memory file"}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                )}
+              </div>
+            ) : (
+              <div className="panel-body">
+                {filtered.map((memory) => (
+                  <div className="list-row" key={memory.id}>
+                    <span className="list-row-icon">
+                      <FileText size={15} />
                     </span>
+                    <div className="list-row-main">
+                      <div className="list-row-title">
+                        <span className="list-row-name mono">{memory.filename}</span>
+                        {memory.builtin ? <span className="tag">built-in</span> : <span className="tag">custom</span>}
+                        {memory.sendWithFirstRequest ? (
+                          <span className="tag ok">first request</span>
+                        ) : (
+                          <span className="tag warn">not sent</span>
+                        )}
+                      </div>
+                      <p className="list-row-sub">{memory.description || "No description"}</p>
+                      <div className="list-row-meta">
+                        <span>Updated {formatDate(memory.updatedAt)}</span>
+                        <span>·</span>
+                        <code title={memory.file}>{memory.file}</code>
+                      </div>
+                    </div>
+                    <div className="list-row-side">
+                      <label className="memory-switch" title="Append this file to the first message of a chat">
+                        <input
+                          type="checkbox"
+                          checked={memory.sendWithFirstRequest}
+                          disabled={busyId === memory.id}
+                          onChange={() => void toggleSend(memory)}
+                        />
+                        <span>Send first</span>
+                      </label>
+                      <div className="list-row-actions">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => void copy(memory.file, memory.id)}
+                          title="Copy file path"
+                        >
+                          {copied === memory.id ? <Check size={15} /> : <Copy size={15} />}
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => void openEdit(memory)}
+                          title="Edit memory file"
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn skill-delete"
+                          onClick={() => setDeleteTarget(memory)}
+                          disabled={memory.builtin}
+                          title={memory.builtin ? "Built-in files cannot be deleted" : "Delete memory file"}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </article>
-              ))}
+                ))}
+              </div>
+            )}
+
+            <div className="panel-foot">
+              <span>Store</span>
+              <code title={data?.dir}>{data?.dir ?? "—"}</code>
+              <span>·</span>
+              <span>memory.json</span>
             </div>
-          )}
+          </section>
         </div>
       </main>
 

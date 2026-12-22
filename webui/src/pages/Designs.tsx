@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
-  Check,
   Download,
   Maximize2,
   Palette,
@@ -13,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import { connectGlobal } from "../lib/ws.ts";
 import type { Design, DesignsResponse } from "../lib/types.ts";
 import { DesignFrame, DesignPreview } from "../components/DesignPreview.tsx";
@@ -90,77 +90,55 @@ export function DesignsPage() {
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Design</h1>
           <p>HTML designs and UI mockups presented by the agent.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>Done</button>
+        <div className="page-topbar-actions">
+          <button className="icon-btn" onClick={load} disabled={loading} title="Refresh">
+            <RefreshCw size={16} className={loading ? "spin" : undefined} />
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Designs</h2>
-              <p>
-                Stored in <code>.mythopus/designs</code> and registered in <code>designs.json</code>. Preview at
-                desktop, tablet, mobile or a custom width, then download the HTML.
-              </p>
+      <main className="page-body">
+        <div className="page-inner">
+          <div className="page-section-head">
+            <div className="search">
+              <Search size={16} />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search designs…" />
+              {query && (
+                <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                  <X size={14} />
+                </button>
+              )}
             </div>
-            <div className="skills-actions">
-              <button className="btn" onClick={load} disabled={loading}>
-                <RefreshCw size={15} /> Refresh
-              </button>
+            <div className="page-actions">
+              <span className="panel-count">
+                {filtered.length === designs.length ? plural(designs.length, "design") : `${filtered.length} of ${designs.length}`}
+              </span>
             </div>
-          </div>
-
-          {error && <div className="error-box">{error}</div>}
-          {notice && (
-            <div className="skill-notice">
-              <Check size={15} />
-              <span>{notice}</span>
-              <button type="button" className="skill-notice-close" onClick={() => setNotice(null)} title="Dismiss">
-                <X size={13} />
-              </button>
-            </div>
-          )}
-
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Designs</span>
-              <strong>{data?.count ?? 0}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Storage</span>
-              <strong className="mono-ellipsis">{data?.designsDir ?? "—"}</strong>
-            </div>
-          </div>
-
-          <div className="search">
-            <Search size={16} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search designs…" />
-            {query && (
-              <button className="icon-btn" onClick={() => setQuery("")} title="Clear search"><X size={14} /></button>
-            )}
           </div>
 
           {loading ? (
-            <div className="loading-block"><span className="spinner" /> Loading designs…</div>
+            <div className="page-loading">
+              <span className="spinner" /> Loading designs…
+            </div>
           ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <Palette size={28} />
+            <div className="empty-state">
+              <Palette size={22} />
               <strong>{designs.length ? "No designs match your search" : "No designs yet"}</strong>
-              <span>
+              <p>
                 {designs.length
                   ? "Try a different name."
                   : "Ask the agent to create an HTML mockup and call present_design. The design appears here automatically."}
-              </span>
+              </p>
             </div>
           ) : (
             <div className="asset-grid">
@@ -200,6 +178,10 @@ export function DesignsPage() {
               ))}
             </div>
           )}
+
+          <p className="page-footnote">
+            Store <code>{data?.designsDir ?? "—"}</code>
+          </p>
         </div>
       </main>
 

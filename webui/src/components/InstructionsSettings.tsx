@@ -105,7 +105,7 @@ export function InstructionsSettings() {
 
   return (
     <>
-      <div className="settings-page-head">
+      <div className="page-section-head">
         <div>
           <h2>Custom instructions</h2>
           <p>
@@ -126,12 +126,12 @@ export function InstructionsSettings() {
         </button>
       </div>
 
-      <div className="settings-summary">
-        <div className="settings-summary-item">
+      <div className="stat-strip">
+        <div className="stat">
           <span>Instruction sets</span>
           <strong>{data?.instructions.length ?? 0}</strong>
         </div>
-        <div className="settings-summary-item wide">
+        <div className="stat wide">
           <span>Stored in</span>
           <strong title={data?.registryFile ?? undefined}>{data?.dir ?? "…"}</strong>
         </div>

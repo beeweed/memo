@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import { copyText } from "../lib/clipboard.ts";
 import type { Skill, SkillsResponse } from "../lib/types.ts";
 
@@ -261,41 +262,28 @@ export function SkillsPage() {
   const registryState = data ? (data.registryValid && data.registryExists ? "ok" : "needs repair") : "—";
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Skills</h1>
           <p>Reusable procedures the agent can discover, read, and follow.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn" onClick={() => setImportOpen(true)}>
+            <FileJson size={15} /> Import
+          </button>
+          <button className="btn primary" onClick={openCreate}>
+            <Plus size={15} /> New skill
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Skills</h2>
-              <p>
-                Skills live in <code>.mythopus/skills</code> and are registered in <code>skills.json</code>. The agent
-                finds them with <code>list_skills</code> and reads each SKILL.md with <code>file_read</code>.
-              </p>
-            </div>
-            <div className="skills-actions">
-              <button className="btn" onClick={() => setImportOpen(true)}>
-                <FileJson size={15} /> Import skills.json
-              </button>
-              <button className="btn primary" onClick={openCreate}>
-                <Plus size={15} /> New skill
-              </button>
-            </div>
-          </div>
-
+      <main className="page-body">
+        <div className="page-inner">
           {error && <div className="error-box">{error}</div>}
           {notice && (
             <div className="skill-notice">
@@ -307,142 +295,111 @@ export function SkillsPage() {
             </div>
           )}
 
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Skills</span>
-              <strong>{data?.count ?? 0}</strong>
-            </div>
-            <div className="settings-summary-item">
-              <span>External</span>
-              <strong>{externalCount}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Registry</span>
-              <strong>{registryState}</strong>
-            </div>
-          </div>
-
-          <section className="settings-card">
-            <div className="settings-card-head">
-              <div>
-                <h3>Storage</h3>
-                <p>If the folder or registry is deleted, Mythopus recreates it automatically on the next read.</p>
+          <section className="panel">
+            <div className="panel-toolbar">
+              <div className="search">
+                <Search size={16} />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search skills…" />
+                {query && (
+                  <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                    <X size={14} />
+                  </button>
+                )}
               </div>
-              <button className="btn" onClick={() => void repair()} disabled={repairing}>
-                <RefreshCw size={15} /> {repairing ? "Repairing…" : "Repair / rescan"}
+              <span className="panel-count">
+                {filtered.length === skills.length ? plural(skills.length, "skill") : `${filtered.length} of ${skills.length}`}
+              </span>
+              <button className="icon-btn" onClick={() => void repair()} disabled={repairing} title="Repair / rescan">
+                <RefreshCw size={15} className={repairing ? "spin" : undefined} />
               </button>
             </div>
-            <div className="settings-card-body">
-              <dl className="settings-meta">
-                <div>
-                  <dt>Skills directory</dt>
-                  <dd>{data?.skillsDir ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Registry file</dt>
-                  <dd>{data?.skillsFile ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    {data
-                      ? `${data.count} skills · directory ${data.directoryExists ? "ok" : "missing"} · registry ${registryState}`
-                      : "—"}
-                  </dd>
-                </div>
-              </dl>
-              <div className="hint">
-                skills.json stores each skill&apos;s name, description and absolute SKILL.md path. Manual edits are
-                reconciled with the folders on disk.
+
+            {loading ? (
+              <div className="page-loading">
+                <span className="spinner" />
+                <span>Loading skills…</span>
               </div>
+            ) : filtered.length === 0 ? (
+              <div className="empty-state">
+                <Sparkles size={22} />
+                <strong>{skills.length ? "No skills match your search" : "No skills yet"}</strong>
+                <p>
+                  {skills.length
+                    ? "Try a different name, description or path."
+                    : "Create one here, import a skills.json file, or ask the agent to build a skill and save it with create_skill."}
+                </p>
+                {!skills.length && (
+                  <div className="page-actions">
+                    <button className="btn" onClick={() => setImportOpen(true)}>
+                      <FileJson size={15} /> Import skills.json
+                    </button>
+                    <button className="btn primary" onClick={openCreate}>
+                      <Plus size={15} /> Create skill
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="panel-body">
+                {filtered.map((skill) => (
+                  <div className="list-row" key={skill.name}>
+                    <span className="list-row-icon">
+                      <Sparkles size={15} />
+                    </span>
+                    <div className="list-row-main">
+                      <div className="list-row-title">
+                        <span className="list-row-name mono">{skill.name}</span>
+                        {skill.external && <span className="tag warn">external</span>}
+                      </div>
+                      <p className="list-row-sub">{skill.description || "No description"}</p>
+                      <div className="list-row-meta" title={skill.path}>
+                        <code>{skill.path}</code>
+                      </div>
+                    </div>
+                    <div className="list-row-actions">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => void copyValue(skill.path, skill.name)}
+                        title="Copy SKILL.md path"
+                        aria-label={`Copy path for ${skill.name}`}
+                      >
+                        {copied === skill.name ? <Check size={15} /> : <Copy size={15} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => void openEdit(skill)}
+                        title="Edit skill"
+                        aria-label={`Edit ${skill.name}`}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn skill-delete"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteTarget(skill);
+                        }}
+                        title="Delete skill"
+                        aria-label={`Delete ${skill.name}`}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="panel-foot">
+              <span>Store</span>
+              <code title={data?.skillsDir}>{data?.skillsDir ?? "—"}</code>
+              <span>·</span>
+              <span>registry {registryState}</span>
             </div>
           </section>
-
-          <div className="search">
-            <Search size={16} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search skills…" />
-            {query && (
-              <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="loading-block">
-              <span className="spinner" />
-              <span>Loading skills…</span>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <Sparkles size={28} />
-              <strong>{skills.length ? "No skills match your search" : "No skills yet"}</strong>
-              <span>
-                {skills.length
-                  ? "Try a different name, description or path."
-                  : "Create one here, import a skills.json file, or ask the agent to build a skill and save it with create_skill."}
-              </span>
-              {!skills.length && (
-                <div className="skills-actions">
-                  <button className="btn" onClick={() => setImportOpen(true)}>
-                    <FileJson size={15} /> Import skills.json
-                  </button>
-                  <button className="btn primary" onClick={openCreate}>
-                    <Plus size={15} /> Create skill
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="skills-list">
-              {filtered.map((skill) => (
-                <div className="skill-card" key={skill.name}>
-                  <div className="skill-card-main">
-                    <div className="skill-card-title">
-                      <span className="skill-card-name">{skill.name}</span>
-                      {skill.external && <span className="badge warn">external</span>}
-                    </div>
-                    <p className="skill-card-desc">{skill.description || "No description"}</p>
-                    <div className="skill-card-path" title={skill.path}>
-                      {skill.path}
-                    </div>
-                  </div>
-                  <div className="skill-card-actions">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => void copyValue(skill.path, skill.name)}
-                      title="Copy SKILL.md path"
-                      aria-label={`Copy path for ${skill.name}`}
-                    >
-                      {copied === skill.name ? <Check size={15} /> : <Copy size={15} />}
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => void openEdit(skill)}
-                      title="Edit skill"
-                      aria-label={`Edit ${skill.name}`}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn skill-delete"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleteTarget(skill);
-                      }}
-                      title="Delete skill"
-                      aria-label={`Delete ${skill.name}`}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </main>
 

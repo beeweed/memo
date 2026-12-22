@@ -365,40 +365,38 @@ export function AutomationsPage() {
   const nextZone = nextUp?.trigger.timezone ?? data?.timezone ?? "UTC";
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Automations</h1>
           <p>Run prompts on a schedule, or let an incoming webhook start the work.</p>
         </div>
-        <button
-          className="btn primary"
-          onClick={() => setEditor({ automation: null })}
-          disabled={!data}
-        >
-          <Plus size={15} /> New automation
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn primary" onClick={() => setEditor({ automation: null })} disabled={!data}>
+            <Plus size={15} /> New automation
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="auto-inner">
-          <div className="settings-summary">
-            <div className="settings-summary-item">
+      <main className="page-body">
+        <div className="page-inner">
+          <div className="stat-strip">
+            <div className="stat">
               <span>Automations</span>
               <strong>{counts?.total ?? 0}</strong>
             </div>
-            <div className="settings-summary-item">
+            <div className="stat">
               <span>Active</span>
               <strong>
                 {counts?.enabled ?? 0}
                 {counts?.running ? ` · ${counts.running} running` : ""}
               </strong>
             </div>
-            <div className="settings-summary-item">
+            <div className="stat">
               <span>Next run</span>
               <strong>
                 {data?.nextRunAt
@@ -427,17 +425,17 @@ export function AutomationsPage() {
             </div>
           )}
 
-          <div className="auto-toolbar">
-            <label className="auto-search">
-              <Search size={14} />
+          <div className="toolbar">
+            <div className="search">
+              <Search size={16} />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search automations"
                 aria-label="Search automations"
               />
-            </label>
-            <div className="auto-filters" role="tablist" aria-label="Filter automations">
+            </div>
+            <div className="segmented" role="tablist" aria-label="Filter automations">
               {(
                 [
                   ["all", "All"],
@@ -451,7 +449,7 @@ export function AutomationsPage() {
                   key={id}
                   role="tab"
                   aria-selected={filter === id}
-                  className={`auto-filter${filter === id ? " active" : ""}`}
+                  className={`segmented-item${filter === id ? " active" : ""}`}
                   onClick={() => setFilter(id)}
                 >
                   {label}
@@ -470,18 +468,20 @@ export function AutomationsPage() {
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="auto-empty">
+            <div className="empty-state">
               <CalendarClock size={22} />
-              <h3>{schedules.length ? "No automations match this filter" : "No automations yet"}</h3>
+              <strong>{schedules.length ? "No automations match this filter" : "No automations yet"}</strong>
               <p>
                 {schedules.length
                   ? "Try another search or filter."
                   : "Schedule a prompt, or create a webhook endpoint an external service can call."}
               </p>
               {!schedules.length && (
-                <button className="btn primary" onClick={() => setEditor({ automation: null })}>
-                  <Plus size={15} /> New automation
-                </button>
+                <div className="page-actions">
+                  <button className="btn primary" onClick={() => setEditor({ automation: null })}>
+                    <Plus size={15} /> New automation
+                  </button>
+                </div>
               )}
             </div>
           ) : (
@@ -1370,7 +1370,7 @@ function AutomationEditor({ initial, timezone, timezones, workspace, agents, onC
 
                   <div className="auto-field-block">
                     <span className="auto-label">Only run when (optional)</span>
-                    <div className="auto-filter-row">
+                    <div className="segmented-item-row">
                       <input
                         className="auto-mono"
                         value={webhook.filter?.path ?? ""}

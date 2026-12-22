@@ -280,7 +280,7 @@ export function FailoverSettings({ providers }: Props) {
 
   return (
     <>
-      <div className="settings-page-head">
+      <div className="page-section-head">
         <div>
           <h2>Failover</h2>
           <p>Keep a run alive by moving to another provider or model when the active one fails.</p>
@@ -297,16 +297,16 @@ export function FailoverSettings({ providers }: Props) {
         </div>
       )}
 
-      <div className="settings-summary">
-        <div className="settings-summary-item">
+      <div className="stat-strip">
+        <div className="stat">
           <span>Connected providers</span>
           <strong>{connected.length}</strong>
         </div>
-        <div className="settings-summary-item">
+        <div className="stat">
           <span>Combos</span>
           <strong>{config?.combos.length ?? 0}</strong>
         </div>
-        <div className="settings-summary-item">
+        <div className="stat">
           <span>Cooling down</span>
           <strong>{config?.resilience.length ?? 0}</strong>
         </div>

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
-  Check,
   Download,
   Maximize2,
   Pencil,
@@ -13,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import { connectGlobal } from "../lib/ws.ts";
 import type { SlideProject, SlidesResponse } from "../lib/types.ts";
 import { DownloadSlidesDialog, SlideFrame, SlideViewer } from "../components/SlideViewer.tsx";
@@ -91,81 +91,64 @@ export function SlidesPage() {
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Slides</h1>
           <p>HTML slide projects created by the agent.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>Done</button>
+        <div className="page-topbar-actions">
+          <button className="icon-btn" onClick={load} disabled={loading} title="Refresh">
+            <RefreshCw size={16} className={loading ? "spin" : undefined} />
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Slide projects</h2>
-              <p>
-                Stored in <code>.mythopus/slides</code> and registered in <code>slides.json</code>. Each slide is a
-                1280×720 HTML file with its own slide id.
-              </p>
+      <main className="page-body">
+        <div className="page-inner">
+          <div className="page-section-head">
+            <div className="search">
+              <Search size={16} />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search slide projects…"
+              />
+              {query && (
+                <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                  <X size={14} />
+                </button>
+              )}
             </div>
-            <div className="skills-actions">
-              <button className="btn" onClick={load} disabled={loading}>
-                <RefreshCw size={15} /> Refresh
-              </button>
+            <div className="page-actions">
+              <span className="panel-count">
+                {filtered.length === projects.length
+                  ? `${plural(projects.length, "project")} · ${plural(
+                      projects.reduce((count, project) => count + project.slides.length, 0),
+                      "slide",
+                    )}`
+                  : `${filtered.length} of ${projects.length}`}
+              </span>
             </div>
-          </div>
-
-          {error && <div className="error-box">{error}</div>}
-          {notice && (
-            <div className="skill-notice">
-              <Check size={15} />
-              <span>{notice}</span>
-              <button type="button" className="skill-notice-close" onClick={() => setNotice(null)} title="Dismiss">
-                <X size={13} />
-              </button>
-            </div>
-          )}
-
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Projects</span>
-              <strong>{data?.count ?? 0}</strong>
-            </div>
-            <div className="settings-summary-item">
-              <span>Slides</span>
-              <strong>{projects.reduce((count, project) => count + project.slides.length, 0)}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Storage</span>
-              <strong className="mono-ellipsis">{data?.slidesDir ?? "—"}</strong>
-            </div>
-          </div>
-
-          <div className="search">
-            <Search size={16} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search slide projects…" />
-            {query && (
-              <button className="icon-btn" onClick={() => setQuery("")} title="Clear search"><X size={14} /></button>
-            )}
           </div>
 
           {loading ? (
-            <div className="loading-block"><span className="spinner" /> Loading slide projects…</div>
+            <div className="page-loading">
+              <span className="spinner" /> Loading slide projects…
+            </div>
           ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <Presentation size={28} />
+            <div className="empty-state">
+              <Presentation size={22} />
               <strong>{projects.length ? "No projects match your search" : "No slide projects yet"}</strong>
-              <span>
+              <p>
                 {projects.length
                   ? "Try a different project name."
                   : "Ask the agent to write HTML slides and group them with organize_slides. The project appears here automatically."}
-              </span>
+              </p>
             </div>
           ) : (
             <div className="asset-grid">
@@ -213,6 +196,10 @@ export function SlidesPage() {
               ))}
             </div>
           )}
+
+          <p className="page-footnote">
+            Store <code>{data?.slidesDir ?? "—"}</code>
+          </p>
         </div>
       </main>
 

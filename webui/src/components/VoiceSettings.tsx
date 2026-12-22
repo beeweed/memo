@@ -228,7 +228,7 @@ export function VoiceSettingsPanel() {
 
   return (
     <>
-      <div className="settings-page-head">
+      <div className="page-section-head">
         <div>
           <h2>Voice</h2>
           <p>
@@ -241,18 +241,18 @@ export function VoiceSettingsPanel() {
         </button>
       </div>
 
-      <div className="settings-summary">
-        <div className="settings-summary-item">
+      <div className="stat-strip">
+        <div className="stat">
           <span>Engine</span>
           <strong>{view.status.installed ? `piper-tts ${view.status.piperVersion ?? ""}`.trim() : "Not installed"}</strong>
         </div>
-        <div className="settings-summary-item">
+        <div className="stat">
           <span>Server</span>
           <strong>
             {server.running ? `running · :${server.port}` : view.status.installing ? "installing…" : "stopped"}
           </strong>
         </div>
-        <div className="settings-summary-item">
+        <div className="stat">
           <span>Spoken answers</span>
           <strong>
             {settings.enabled ? (settings.autoSpeak ? "on · play automatically" : "on · play manually") : "off"}

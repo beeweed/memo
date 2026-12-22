@@ -17,8 +17,9 @@
 @import "./features/chat-menu.css";
 @import "./components/modals.css";
 
-/* Shared controls and the home screen */
+/* Shared controls, the page shell every non-chat screen uses, and the home screen */
 @import "./components/controls.css";
+@import "./components/page.css";
 @import "./features/home.css";
 
 /* Prompt box and composer chrome */

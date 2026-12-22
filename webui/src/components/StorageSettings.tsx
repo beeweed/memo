@@ -60,19 +60,19 @@ function SummaryStrip({ overview }: { overview: StorageOverview }) {
   const total = overview.diskTotalBytes;
   const profileCount = overview.profiles.length;
   return (
-    <div className="settings-summary">
-      <div className="settings-summary-item">
+    <div className="stat-strip">
+      <div className="stat">
         <span>Total data</span>
         <strong>{formatBytes(overview.totalBytes)}</strong>
       </div>
-      <div className="settings-summary-item">
+      <div className="stat">
         <span>Files</span>
         <strong>
           {overview.totalFiles.toLocaleString()} file{overview.totalFiles === 1 ? "" : "s"} · {profileCount}{" "}
           profile{profileCount === 1 ? "" : "s"}
         </strong>
       </div>
-      <div className="settings-summary-item">
+      <div className="stat">
         <span>{free != null && total ? "Disk free" : "Data directory"}</span>
         <strong title={overview.basePath}>
           {free != null && total ? `${formatBytes(free)} of ${formatBytes(total)}` : overview.basePath}
@@ -166,7 +166,7 @@ export function StorageSettings() {
 
   return (
     <>
-      <div className="settings-page-head">
+      <div className="page-section-head">
         <div>
           <h2>Storage</h2>
           <p>Everything Mythopus keeps on this machine, including every profile, and what can be cleaned up.</p>
@@ -334,7 +334,7 @@ export function BackupSettings() {
 
   return (
     <>
-      <div className="settings-page-head">
+      <div className="page-section-head">
         <div>
           <h2>Backup</h2>
           <p>

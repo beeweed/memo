@@ -7,10 +7,10 @@ import {
   ExternalLink,
   Globe,
   Loader2,
-  MessagesSquare,
   Plug,
   Plus,
   RefreshCw,
+  Search,
   Send,
   Settings2,
   Trash2,
@@ -300,33 +300,35 @@ export function ChannelsPage() {
   const entry = dialog?.kind ? catalogByKind[dialog.kind] : null;
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Channels</h1>
           <p>Reach the agent from a phone. Connect one channel or several; each conversation gets its own chat.</p>
         </div>
-        <button className="btn primary" onClick={openCreate} disabled={!data}>
-          <Plus size={15} /> Add channel
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn primary" onClick={openCreate} disabled={!data}>
+            <Plus size={15} /> Add channel
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="auto-inner">
-          <div className="settings-summary">
-            <div className="settings-summary-item">
+      <main className="page-body">
+        <div className="page-inner">
+          <div className="stat-strip">
+            <div className="stat">
               <span>Channels</span>
               <strong>{data?.counts.total ?? 0}</strong>
             </div>
-            <div className="settings-summary-item">
+            <div className="stat">
               <span>Connected</span>
               <strong>{data?.counts.connected ?? 0}</strong>
             </div>
-            <div className="settings-summary-item">
+            <div className="stat">
               <span>Enabled</span>
               <strong>{data?.counts.enabled ?? 0}</strong>
             </div>
@@ -351,9 +353,9 @@ export function ChannelsPage() {
             </div>
           )}
 
-          <div className="channels-toolbar">
-            <div className="channels-search">
-              <MessagesSquare size={15} />
+          <div className="toolbar">
+            <div className="search">
+              <Search size={16} />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -361,11 +363,11 @@ export function ChannelsPage() {
                 aria-label="Search channels"
               />
             </div>
-            <div className="channels-filters">
+            <div className="segmented">
               {(["all", "connected", "enabled"] as Filter[]).map((value) => (
                 <button
                   key={value}
-                  className={`channels-filter${filter === value ? " active" : ""}`}
+                  className={`segmented-item${filter === value ? " active" : ""}`}
                   onClick={() => setFilter(value)}
                 >
                   {value === "all" ? "All" : value === "connected" ? "Connected" : "Enabled"}
@@ -378,17 +380,19 @@ export function ChannelsPage() {
           </div>
 
           {loading ? (
-            <div className="channels-empty">
+            <div className="page-loading">
               <Loader2 size={18} className="spin" /> Loading channels…
             </div>
           ) : filtered.length === 0 ? (
-            <div className="channels-empty">
+            <div className="empty-state">
               <Plug size={20} />
               <strong>No channels yet</strong>
               <p>Add Telegram, WhatsApp, WeChat, Discord, Slack or the built-in webchat and talk to the agent from your phone.</p>
-              <button className="btn primary" onClick={openCreate}>
-                <Plus size={15} /> Add channel
-              </button>
+              <div className="page-actions">
+                <button className="btn primary" onClick={openCreate}>
+                  <Plus size={15} /> Add channel
+                </button>
+              </div>
             </div>
           ) : (
             <div className="channels-grid">

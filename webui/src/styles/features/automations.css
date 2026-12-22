@@ -1,78 +1,5 @@
 /* ---------- automations page ---------- */
 
-.auto-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.auto-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.auto-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 180px;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface-3);
-  color: var(--faint);
-}
-
-.auto-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  outline: 0;
-  color: var(--fg);
-  font-size: 12.5px;
-}
-
-.auto-search input::placeholder {
-  color: var(--faint);
-}
-
-.auto-filters {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface-3);
-}
-
-.auto-filter {
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.auto-filter:hover {
-  color: var(--fg);
-}
-
-.auto-filter.active {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-
 .auto-notice,
 .auto-alert {
   display: flex;
@@ -204,9 +131,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--faint);
-  font-size: 9.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 11.5px;
 }
 
 .auto-badge.active {
@@ -267,9 +192,7 @@
 
 .auto-meta-key {
   color: var(--faint);
-  text-transform: uppercase;
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  font-size: 11.5px;
 }
 
 .auto-card-actions {
@@ -334,32 +257,6 @@
 
 .auto-menu button.danger {
   color: #ff8f8f;
-}
-
-.auto-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 44px 24px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 14px;
-  color: var(--faint);
-  text-align: center;
-}
-
-.auto-empty h3 {
-  margin: 4px 0 0;
-  color: var(--fg);
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.auto-empty p {
-  margin: 0 0 10px;
-  max-width: 420px;
-  font-size: 12px;
-  line-height: 1.55;
 }
 
 /* ---------- skeleton loading ---------- */
@@ -460,16 +357,12 @@
   color: var(--faint);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .auto-dialog .field > span,
 .auto-label {
   color: var(--muted);
   font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .auto-row {

@@ -125,9 +125,7 @@
 .search-group-title {
   padding: 8px 10px 4px;
   color: var(--faint);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 11.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -155,9 +153,7 @@
 .search-role {
   padding-top: 2px;
   color: var(--faint);
-  font-size: 9.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: 11.5px;
 }
 
 .search-role.user {

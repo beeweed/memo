@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { api, formatBytes } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import type { KnowledgeItem, KnowledgeItemKind, KnowledgeRecord, KnowledgeResponse } from "../lib/types.ts";
 
 type Method = KnowledgeItemKind;
@@ -330,38 +331,25 @@ export function KnowledgePage() {
   const totalFiles = records.reduce((count, record) => count + record.files.length, 0);
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Knowledge</h1>
           <p>Curated reference material the agent can search while it works.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn primary" onClick={() => setCreateOpen(true)}>
+            <Plus size={15} /> New knowledge
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Knowledge base</h2>
-              <p>
-                Stored in <code>{data?.dir ?? ".mythopus/knowledge"}</code> and registered in{" "}
-                <code>knowledge.json</code>. Each entry has a “use when” note so the agent knows when to apply it.
-              </p>
-            </div>
-            <div className="skills-actions">
-              <button className="btn primary" onClick={() => setCreateOpen(true)}>
-                <Plus size={15} /> New knowledge
-              </button>
-            </div>
-          </div>
-
+      <main className="page-body">
+        <div className="page-inner">
           {error && <div className="error-box">{error}</div>}
           {notice && (
             <div className="skill-notice">
@@ -373,122 +361,129 @@ export function KnowledgePage() {
             </div>
           )}
 
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Entries</span>
-              <strong>{data?.count ?? 0}</strong>
-            </div>
-            <div className="settings-summary-item">
-              <span>Files</span>
-              <strong>{totalFiles}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Storage</span>
-              <strong className="mono-ellipsis">{data?.dir ?? "—"}</strong>
-            </div>
-          </div>
-
-          <div className="search">
-            <Search size={16} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search knowledge…" />
-            {query && (
-              <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="loading-block">
-              <span className="spinner" />
-              <span>Loading knowledge…</span>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <BookOpen size={28} />
-              <strong>{records.length ? "No knowledge matches your search" : "No knowledge yet"}</strong>
-              <span>
-                {records.length
-                  ? "Try a different name, use-when note or file."
-                  : "Add files, a web page, curl output or a text note. The agent finds it with knowledge_search."}
+          <section className="panel">
+            <div className="panel-toolbar">
+              <div className="search">
+                <Search size={16} />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search knowledge…"
+                />
+                {query && (
+                  <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <span className="panel-count">
+                {filtered.length === records.length
+                  ? `${plural(records.length, "entry", "entries")} · ${plural(totalFiles, "file")}`
+                  : `${filtered.length} of ${records.length}`}
               </span>
-              {!records.length && (
-                <button className="btn primary" onClick={() => setCreateOpen(true)}>
-                  <Plus size={15} /> Create knowledge
-                </button>
-              )}
             </div>
-          ) : (
-            <div className="knowledge-list">
-              {filtered.map((record) => {
-                const open = expanded === record.id;
-                return (
-                  <article className="knowledge-card" key={record.id}>
-                    <div className="knowledge-card-head">
-                      <span className="knowledge-icon">
-                        <BookOpen size={17} />
+
+            {loading ? (
+              <div className="page-loading">
+                <span className="spinner" />
+                <span>Loading knowledge…</span>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="empty-state">
+                <BookOpen size={22} />
+                <strong>{records.length ? "No knowledge matches your search" : "No knowledge yet"}</strong>
+                <p>
+                  {records.length
+                    ? "Try a different name, use-when note or file."
+                    : "Add files, a web page, curl output or a text note. The agent finds it with knowledge_search."}
+                </p>
+                {!records.length && (
+                  <div className="page-actions">
+                    <button className="btn primary" onClick={() => setCreateOpen(true)}>
+                      <Plus size={15} /> Create knowledge
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="panel-body">
+                {filtered.map((record) => {
+                  const open = expanded === record.id;
+                  return (
+                    <div className="list-row" key={record.id}>
+                      <span className="list-row-icon">
+                        <BookOpen size={15} />
                       </span>
-                      <div className="knowledge-card-title">
-                        <span className="knowledge-name">{record.name}</span>
-                        <span className="knowledge-badges">
-                          <span className="badge">{record.files.length} files</span>
-                          <span className="badge">{record.slug}</span>
-                        </span>
+                      <div className="list-row-main">
+                        <div className="list-row-title">
+                          <span className="list-row-name">{record.name}</span>
+                          <span className="tag">
+                            {record.files.length} file{record.files.length === 1 ? "" : "s"}
+                          </span>
+                          <span className="list-row-meta">Updated {timeAgo(record.updatedAt)}</span>
+                        </div>
+                        <p className="list-row-sub">
+                          <span className="knowledge-label">Use when</span> {record.useWhen}
+                        </p>
+                        <button
+                          type="button"
+                          className={`knowledge-files-toggle${open ? " open" : ""}`}
+                          onClick={() => setExpanded(open ? null : record.id)}
+                          aria-expanded={open}
+                        >
+                          <ChevronRight size={13} />
+                          {open ? "Hide files" : `Show ${record.files.length} file${record.files.length === 1 ? "" : "s"}`}
+                        </button>
+                        {open && (
+                          <div className="knowledge-files">
+                            {record.files.map((file) => (
+                              <div className="knowledge-file" key={file.file}>
+                                <span className="knowledge-file-kind">{file.kind}</span>
+                                <span className="knowledge-file-name" title={file.file}>
+                                  {file.name}
+                                </span>
+                                <span className="knowledge-file-size">{formatBytes(file.size)}</span>
+                                <button
+                                  className="btn tiny"
+                                  onClick={() => void openPreview(record, file.file, file.name)}
+                                  disabled={previewBusy === file.file}
+                                >
+                                  {previewBusy === file.file ? <Loader2 size={12} className="spin" /> : null} View
+                                </button>
+                              </div>
+                            ))}
+                            {record.files.length === 0 && <div className="knowledge-file empty">No files stored.</div>}
+                            <div className="knowledge-path" title={record.dir}>
+                              {record.dir}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <span className="knowledge-time">Updated {timeAgo(record.updatedAt)}</span>
-                      <span className="knowledge-actions">
+                      <div className="list-row-actions">
                         <button className="icon-btn" onClick={() => openEdit(record)} title="Edit name and use-when">
                           <Pencil size={15} />
                         </button>
-                        <button className="icon-btn skill-delete" onClick={() => setDeleteTarget(record)} title="Delete knowledge">
+                        <button
+                          className="icon-btn skill-delete"
+                          onClick={() => setDeleteTarget(record)}
+                          title="Delete knowledge"
+                        >
                           <Trash2 size={15} />
                         </button>
-                      </span>
-                    </div>
-
-                    <p className="knowledge-use">
-                      <span>Use when</span> {record.useWhen}
-                    </p>
-
-                    <button
-                      type="button"
-                      className={`knowledge-files-toggle${open ? " open" : ""}`}
-                      onClick={() => setExpanded(open ? null : record.id)}
-                      aria-expanded={open}
-                    >
-                      <ChevronRight size={14} />
-                      {open ? "Hide files" : `Show ${record.files.length} file${record.files.length === 1 ? "" : "s"}`}
-                    </button>
-
-                    {open && (
-                      <div className="knowledge-files">
-                        {record.files.map((file) => (
-                          <div className="knowledge-file" key={file.file}>
-                            <span className="knowledge-file-kind">{file.kind}</span>
-                            <span className="knowledge-file-name" title={file.file}>
-                              {file.name}
-                            </span>
-                            <span className="knowledge-file-size">{formatBytes(file.size)}</span>
-                            <button
-                              className="btn tiny"
-                              onClick={() => void openPreview(record, file.file, file.name)}
-                              disabled={previewBusy === file.file}
-                            >
-                              {previewBusy === file.file ? <Loader2 size={12} className="spin" /> : null} View
-                            </button>
-                          </div>
-                        ))}
-                        {record.files.length === 0 && <div className="knowledge-file empty">No files stored.</div>}
-                        <div className="knowledge-path" title={record.dir}>
-                          {record.dir}
-                        </div>
                       </div>
-                    )}
-                  </article>
-                );
-              })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="panel-foot">
+              <span>Store</span>
+              <code title={data?.dir}>{data?.dir ?? "—"}</code>
+              <span>·</span>
+              <span>knowledge.json</span>
             </div>
-          )}
+          </section>
         </div>
       </main>
 
