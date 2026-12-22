@@ -623,6 +623,8 @@ export function ChannelsPage() {
                 <label className="channel-toggle">
                   <input
                     type="checkbox"
+                    className="switch"
+                    role="switch"
                     checked={form.enabled}
                     onChange={(event) => setForm({ ...form, enabled: event.target.checked })}
                   />

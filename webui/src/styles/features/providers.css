@@ -456,7 +456,7 @@
   cursor: pointer;
 }
 
-.check-row input {
+.check-row input:not(.switch) {
   width: 15px;
   height: 15px;
   accent-color: var(--fg);

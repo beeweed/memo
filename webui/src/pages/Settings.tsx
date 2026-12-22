@@ -233,7 +233,13 @@ function ReasoningEditor({
   return (
     <div className="stack">
       <label className="check-row">
-        <input type="checkbox" checked={enabled} onChange={(e) => onToggle(e.target.checked)} />
+        <input
+          type="checkbox"
+          className="switch"
+          role="switch"
+          checked={enabled}
+          onChange={(e) => onToggle(e.target.checked)}
+        />
         <span>Enable Reasoning Effort</span>
       </label>
       {enabled && (
@@ -671,6 +677,8 @@ function ProviderCard({
                   <label className="check-row" style={{ height: 34 }}>
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={manual.vision === "yes"}
                       onChange={(e) => setManual({ ...manual, vision: e.target.checked ? "yes" : "no" })}
                     />
@@ -1780,6 +1788,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={continueEnabled}
                       onChange={(event) => void saveContinue(event.target.checked)}
                       disabled={continueBusy}
@@ -2005,6 +2015,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={contextSubagents}
                       onChange={(event) => setContextSubagents(event.target.checked)}
                       disabled={contextBusy}
@@ -2051,6 +2063,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={retryEnabled}
                       onChange={(event) => void saveRetry({ enabled: event.target.checked })}
                       disabled={retryBusy}
@@ -2066,6 +2080,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={retryClassify}
                       onChange={(event) => void saveRetry({ classifyErrors: event.target.checked })}
                       disabled={retryBusy}
@@ -2220,6 +2236,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={generativeUi}
                       onChange={(event) => void saveGenerativeUi(event.target.checked)}
                       disabled={generativeUiBusy}
@@ -2251,6 +2269,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={memoryEnabled}
                       onChange={(event) => void saveMemory({ memory_enabled: event.target.checked })}
                       disabled={memoryBusy}
@@ -2285,6 +2305,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={memoryAgentEnabled}
                       onChange={(event) => void saveMemory({ memory_agent_enabled: event.target.checked })}
                       disabled={memoryBusy}
@@ -2344,6 +2366,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={memorySubagents}
                       onChange={(event) => void saveMemory({ memory_subagents: event.target.checked })}
                       disabled={memoryBusy || !memoryEnabled}
@@ -2625,6 +2649,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={Boolean(connectorData?.subAgentAccess)}
                       onChange={(event) => saveConnectorSettings({ subAgentAccess: event.target.checked })}
                       disabled={connectorBusy || !connectorData?.apiKeySet}
@@ -2683,6 +2709,8 @@ export function SettingsPage({ onChanged }: Props) {
                   <label className="context-toggle">
                     <input
                       type="checkbox"
+                      className="switch"
+                      role="switch"
                       checked={Boolean(mcpData?.settings.subAgentAccess)}
                       onChange={async (event) => {
                         const value = event.target.checked;

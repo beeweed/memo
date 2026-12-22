@@ -453,6 +453,8 @@ export function McpPage() {
             <label className="mcp-subagent-switch" title="Allow sub-agents to use connected MCP servers">
               <input
                 type="checkbox"
+                className="switch"
+                role="switch"
                 checked={Boolean(data?.settings.subAgentAccess)}
                 disabled={savingSettings || !data}
                 onChange={(event) => toggleSubAgentAccess(event.target.checked)}
@@ -1170,6 +1172,8 @@ function ServerDetail({
                     <label className="mcp-tool-toggle">
                       <input
                         type="checkbox"
+                        className="switch"
+                        role="switch"
                         checked={tool.enabled}
                         onChange={(event) => onToolChange(tool, event.target.checked)}
                         aria-label={`Enable ${tool.name}`}
@@ -1200,6 +1204,8 @@ function ServerDetail({
               <label className="mcp-toggle">
                 <input
                   type="checkbox"
+                  className="switch"
+                  role="switch"
                   checked={server.enabled}
                   onChange={(event) => onPatch({ enabled: event.target.checked })}
                 />
@@ -1211,6 +1217,8 @@ function ServerDetail({
               <label className="mcp-toggle">
                 <input
                   type="checkbox"
+                  className="switch"
+                  role="switch"
                   checked={server.allowSubAgents}
                   disabled={!globalSubAgents || server.status !== "connected"}
                   onChange={(event) => onPatch({ allowSubAgents: event.target.checked })}

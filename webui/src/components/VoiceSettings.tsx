@@ -386,6 +386,8 @@ export function VoiceSettingsPanel() {
           <label className="context-toggle">
             <input
               type="checkbox"
+              className="switch"
+              role="switch"
               checked={settings.enabled}
               disabled={savingSettings || !view.status.installed}
               onChange={(event) => void save({ enabled: event.target.checked })}
@@ -398,6 +400,8 @@ export function VoiceSettingsPanel() {
           <label className="context-toggle">
             <input
               type="checkbox"
+              className="switch"
+              role="switch"
               checked={settings.autoSpeak}
               disabled={savingSettings || !settings.enabled || !view.status.installed}
               onChange={(event) => void save({ autoSpeak: event.target.checked })}

@@ -488,6 +488,8 @@ export function ConnectorsPage() {
               <label className="connector-global-toggle">
                 <input
                   type="checkbox"
+                  className="switch"
+                  role="switch"
                   checked={Boolean(data?.subAgentAccess)}
                   onChange={(event) => toggleGlobalSubAgents(event.target.checked)}
                 />
@@ -572,6 +574,8 @@ export function ConnectorsPage() {
                           >
                             <input
                               type="checkbox"
+                              className="switch"
+                              role="switch"
                               checked={connector.allowSubAgents}
                               disabled={!data?.subAgentAccess || !connector.connected}
                               onChange={(event) => toggleSubAgent(connector, event.target.checked)}
