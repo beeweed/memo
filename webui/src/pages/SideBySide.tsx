@@ -46,7 +46,7 @@ export function SideBySide({ sessions, settings, onOpenSettings, refreshSessions
   return (
     <div className="side-page">
       <header className="side-topbar">
-        <button className="settings-back" onClick={() => navigate(`/chat/session=${left}`)} title="Back to chat">
+        <button className="page-back" onClick={() => navigate(`/chat/session=${left}`)} title="Back to chat">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>

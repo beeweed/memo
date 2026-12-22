@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import type { Connector, ConnectorAuthField, ConnectorsResponse } from "../lib/types.ts";
 import { ConnectorLogo } from "../components/ConnectorLogo.tsx";
 
@@ -360,44 +361,30 @@ export function ConnectorsPage() {
   const hasKey = Boolean(data?.apiKeySet);
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Connectors</h1>
           <p>Connect apps through Composio so the agent can act on them.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
+        <div className="page-topbar-actions">
+          {hasKey && (
+            <button className="icon-btn" onClick={refresh} disabled={refreshing || loading} title="Refresh catalog">
+              {refreshing ? <Loader2 className="spin" size={16} /> : <RefreshCw size={16} />}
+            </button>
+          )}
+          <button className="btn" onClick={() => setSettingsOpen((value) => !value)}>
+            <KeyRound size={15} /> {settingsOpen ? "Hide key" : "API key"}
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Application connectors</h2>
-              <p>
-                {hasKey
-                  ? `${connectors.length} OAuth-compatible connectors from Composio. Connect an app, then the agent can use its native tools.`
-                  : "Add your Composio API key to load the connector catalog. Every OAuth-compatible connector is fetched — no limits."}
-              </p>
-            </div>
-            <div className="skills-actions">
-              {hasKey && (
-                <button className="btn" onClick={refresh} disabled={refreshing || loading}>
-                  {refreshing ? <Loader2 className="spin" size={15} /> : <RefreshCw size={15} />} Refresh
-                </button>
-              )}
-              <button className="btn" onClick={() => setSettingsOpen((value) => !value)}>
-                <KeyRound size={15} /> {settingsOpen ? "Close" : "API settings"}
-              </button>
-            </div>
-          </div>
-
+      <main className="page-body">
+        <div className="page-inner">
           {notice && (
             <div className="skill-notice">
               <span>{notice}</span>
@@ -414,15 +401,28 @@ export function ConnectorsPage() {
                 <div>
                   <h3>Composio API key</h3>
                   <p>
-                    Create a project API key in the{" "}
+                    Create a project key in the{" "}
                     <a href="https://platform.composio.dev/" target="_blank" rel="noreferrer">
                       Composio dashboard
                     </a>
-                    . It is stored locally in <code>.mythopus/db/mythopus.sqlite</code> and only sent to
-                    Composio.
+                    . Stored locally in <code>.mythopus/db/mythopus.sqlite</code> and only sent to Composio.
                   </p>
                 </div>
-                {hasKey && <span className="connector-key-state"><Check size={13} /> Key saved</span>}
+                <div className="page-actions">
+                  {hasKey && <span className="connector-key-state"><Check size={13} /> Key saved</span>}
+                  {hasKey && (
+                    <button
+                      className="btn"
+                      onClick={() => saveSettings({ clearKey: true })}
+                      disabled={savingSettings}
+                    >
+                      <Trash2 size={14} /> Remove key
+                    </button>
+                  )}
+                  <button className="btn primary" onClick={() => saveSettings()} disabled={savingSettings}>
+                    {savingSettings ? <Loader2 className="spin" size={14} /> : null} Save
+                  </button>
+                </div>
               </div>
               <div className="settings-card-body">
                 <div className="settings-form-grid">
@@ -447,23 +447,13 @@ export function ConnectorsPage() {
                     />
                   </div>
                 </div>
-                <div className="settings-form-actions connector-setup-actions">
-                  {hasKey && (
-                    <button className="btn danger" onClick={() => saveSettings({ clearKey: true })} disabled={savingSettings}>
-                      <Trash2 size={14} /> Remove key
-                    </button>
-                  )}
-                  <button className="btn primary" onClick={() => saveSettings()} disabled={savingSettings}>
-                    {savingSettings ? <Loader2 className="spin" size={14} /> : null} Save
-                  </button>
-                </div>
               </div>
             </section>
           )}
 
           {hasKey && (
             <>
-              <div className="connector-toolbar">
+              <div className="toolbar">
                 <div className="search">
                   <Search size={16} />
                   <input
@@ -477,21 +467,22 @@ export function ConnectorsPage() {
                     </button>
                   )}
                 </div>
-                <div className="connector-filters">
+                <div className="segmented">
                   {(["all", "connected", "available"] as Filter[]).map((value) => (
                     <button
                       key={value}
-                      className={`connector-filter${filter === value ? " active" : ""}`}
+                      className={`segmented-item${filter === value ? " active" : ""}`}
                       onClick={() => setFilter(value)}
                     >
                       {value === "all" ? "All" : value === "connected" ? "Connected" : "Available"}
                     </button>
                   ))}
                 </div>
-                <div className="connector-counts">
-                  <span>{filtered.length} shown</span>
-                  <span>{data?.connectedCount ?? 0} connected</span>
-                </div>
+                <span className="panel-count">
+                  {filtered.length === connectors.length
+                    ? `${plural(connectors.length, "connector")} · ${data?.connectedCount ?? 0} connected`
+                    : `${filtered.length} of ${connectors.length}`}
+                </span>
               </div>
 
               <label className="connector-global-toggle">
@@ -510,12 +501,18 @@ export function ConnectorsPage() {
               </label>
 
               {loading ? (
-                <div className="empty">Loading connectors…</div>
+                <div className="page-loading">
+                  <span className="spinner" /> Loading connectors…
+                </div>
               ) : filtered.length === 0 ? (
-                <div className="empty">
-                  {connectors.length === 0
-                    ? "No OAuth-compatible connectors were returned. Check the API key and refresh."
-                    : "No connectors match this search."}
+                <div className="empty-state">
+                  <Plug size={22} />
+                  <strong>{connectors.length ? "No connectors match this search" : "No connectors yet"}</strong>
+                  <p>
+                    {connectors.length
+                      ? "Try a different name or filter."
+                      : "No OAuth-compatible connectors were returned. Check the API key and refresh."}
+                  </p>
                 </div>
               ) : (
                 <div className="connector-grid">
@@ -634,12 +631,10 @@ export function ConnectorsPage() {
           )}
 
           {!hasKey && !loading && (
-            <div className="connector-empty-setup">
+            <div className="empty-state">
               <Plug size={22} />
-              <div>
-                <strong>No Composio key yet</strong>
-                <span>Add a key above to fetch every OAuth-compatible connector.</span>
-              </div>
+              <strong>No Composio key yet</strong>
+              <p>Add a key above to fetch every OAuth-compatible connector.</p>
             </div>
           )}
         </div>

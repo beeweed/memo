@@ -59,22 +59,25 @@ export function ProfilePage({ profiles, activeProfile, refreshProfiles }: Props)
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Profile</h1>
           <p>Separate identities, each with its own chats, settings, memory and files.</p>
         </div>
-        <button className="btn primary" onClick={() => setEditor({ mode: "create" })}>
-          <Plus size={15} /> Create profile
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn primary" onClick={() => setEditor({ mode: "create" })}>
+            <Plus size={15} /> Create profile
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main profile-main">
+      <main className="page-body">
+        <div className="page-inner">
         {notice && <div className="profile-notice">{notice}</div>}
 
         {current ? (
@@ -102,25 +105,22 @@ export function ProfilePage({ profiles, activeProfile, refreshProfiles }: Props)
             </div>
           </section>
         ) : (
-          <div className="profile-empty">
-            <UserRound size={26} />
+          <div className="empty-state">
+            <UserRound size={22} />
             <strong>No profile loaded</strong>
-            <span>Create a profile to start.</span>
+            <p>Create a profile to start.</p>
           </div>
         )}
 
-        <section className="settings-card">
-          <div className="settings-card-head">
+        <section className="panel">
+          <div className="panel-head">
             <div>
-              <h3>Profiles</h3>
-              <p>Switching profiles restarts Mythopus with that profile's data. A new profile starts empty.</p>
+              <h2>Other profiles</h2>
+              <p>Switching restarts Mythopus with that profile's data. A new profile starts empty.</p>
             </div>
-            <button className="btn" onClick={() => setEditor({ mode: "create" })}>
-              <Plus size={15} /> Create
-            </button>
           </div>
-          <div className="settings-card-body profile-list">
-            {profiles.map((profile) => (
+          <div className="panel-body profile-list">
+            {profiles.filter((profile) => !profile.active).map((profile) => (
               <div key={profile.id} className={`profile-card${profile.active ? " active" : ""}`}>
                 <ProfileAvatar profile={profile} size={44} />
                 <div className="profile-card-copy">
@@ -133,15 +133,13 @@ export function ProfilePage({ profiles, activeProfile, refreshProfiles }: Props)
                   <span title={profile.dataDir}>{profile.dataDir}</span>
                 </div>
                 <div className="profile-card-actions">
-                  {!profile.active && (
-                    <button className="btn primary" onClick={() => switchProfile(profile)}>
-                      Switch
-                    </button>
-                  )}
+                  <button className="btn primary" onClick={() => switchProfile(profile)}>
+                    Switch
+                  </button>
                   <button className="btn" onClick={() => setEditor({ mode: "edit", profile })}>
                     Edit
                   </button>
-                  {!profile.builtin && !profile.active && (
+                  {!profile.builtin && (
                     <button
                       className="btn danger"
                       onClick={() => {
@@ -157,18 +155,25 @@ export function ProfilePage({ profiles, activeProfile, refreshProfiles }: Props)
                 </div>
               </div>
             ))}
+            {profiles.length <= 1 && (
+              <div className="empty-state compact">
+                <UserRound size={20} />
+                <strong>Only the default profile</strong>
+                <p>Create another profile to keep chats, settings and memory apart.</p>
+              </div>
+            )}
           </div>
         </section>
 
         {current && (
-          <section className="settings-card">
-            <div className="settings-card-head">
+          <section className="panel">
+            <div className="panel-head">
               <div>
-                <h3>Profile data</h3>
+                <h2>Profile data</h2>
                 <p>Everything this profile owns lives in its own folder and SQLite database.</p>
               </div>
             </div>
-            <div className="settings-card-body">
+            <div className="panel-body">
               <dl className="settings-meta">
                 <div>
                   <dt>Profile id</dt>
@@ -190,6 +195,7 @@ export function ProfilePage({ profiles, activeProfile, refreshProfiles }: Props)
             </div>
           </section>
         )}
+        </div>
       </main>
 
       <ProfileDialog

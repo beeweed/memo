@@ -216,7 +216,7 @@ export function AcpAgentsSettings() {
 
   return (
     <>
-      <div className="settings-page-head">
+      <div className="page-section-head">
         <div>
           <h2>ACP agents</h2>
           <p>
@@ -237,16 +237,16 @@ export function AcpAgentsSettings() {
         </div>
       )}
 
-      <div className="settings-summary">
-        <div className="settings-summary-item">
+      <div className="stat-strip">
+        <div className="stat">
           <span>Agents</span>
           <strong>{agents.length}</strong>
         </div>
-        <div className="settings-summary-item">
+        <div className="stat">
           <span>Connected</span>
           <strong>{connectedCount}</strong>
         </div>
-        <div className="settings-summary-item wide">
+        <div className="stat wide">
           <span>Catalogue</span>
           <strong>{presets.length} ACP agents</strong>
         </div>

@@ -366,42 +366,28 @@ export function McpPage() {
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>MCP</h1>
           <p>Connect Model Context Protocol servers so the agent can use their tools.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn" onClick={() => setCreateKind("local")}>
+            <Terminal size={15} /> Local server
+          </button>
+          <button className="btn primary" onClick={() => setCreateKind("remote")}>
+            <Plus size={15} /> Add server
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="mcp-inner">
-          <div className="settings-page-head mcp-head">
-            <div>
-              <h2>MCP servers</h2>
-              <p>
-                {counts
-                  ? `${counts.total} servers · ${counts.connected} connected · ${counts.tools} tools, ${counts.enabledTools} enabled`
-                  : "Remote servers connect over HTTP, local servers run as a process on this machine."}
-              </p>
-            </div>
-            <div className="mcp-head-actions">
-              <button className="btn" onClick={() => setCreateKind("local")}>
-                <Terminal size={15} /> Local server
-              </button>
-              <button className="btn primary" onClick={() => setCreateKind("remote")}>
-                <Plus size={15} /> Add server
-              </button>
-            </div>
-          </div>
-
+      <main className="page-body">
+        <div className="page-inner">
           {notice && (
             <div className="skill-notice">
               <span>{notice}</span>
@@ -431,19 +417,14 @@ export function McpPage() {
                     height={28}
                     loading="lazy"
                   />
-                  <span className="mcp-resource-body">
-                    <span className="mcp-resource-name">{resource.name}</span>
-                    <span className="mcp-resource-desc">{resource.description}</span>
-                  </span>
-                  <span className="mcp-resource-go">
-                    Go <ArrowUpRight size={12} />
-                  </span>
+                  <span className="mcp-resource-name">{resource.name}</span>
+                  <ArrowUpRight size={12} className="mcp-resource-go" />
                 </a>
               ))}
             </div>
           </section>
 
-          <div className="mcp-toolbar">
+          <div className="toolbar">
             <div className="search">
               <Search size={16} />
               <input
@@ -458,11 +439,11 @@ export function McpPage() {
                 </button>
               )}
             </div>
-            <div className="connector-filters">
+            <div className="segmented">
               {(["all", "connected", "remote", "local"] as Filter[]).map((value) => (
                 <button
                   key={value}
-                  className={`connector-filter${filter === value ? " active" : ""}`}
+                  className={`segmented-item${filter === value ? " active" : ""}`}
                   onClick={() => setFilter(value)}
                 >
                   {value === "all" ? "All" : value === "connected" ? "Connected" : value === "remote" ? "Remote" : "Local"}
@@ -481,24 +462,24 @@ export function McpPage() {
           </div>
 
           {loading ? (
-            <div className="empty">Loading MCP servers…</div>
+            <div className="page-loading">
+              <span className="spinner" /> Loading MCP servers…
+            </div>
           ) : filtered.length === 0 ? (
-            <div className="mcp-empty">
-              <span className="mcp-empty-icon">
-                <McpIcon size={26} />
-              </span>
-              <div>
-                <strong>{servers.length ? "No servers match this search" : "No MCP servers yet"}</strong>
-                <p>
-                  {servers.length
-                    ? "Try a different search or filter."
-                    : "Add a remote server by URL, or paste the JSON for a local server that runs on this machine."}
-                </p>
-              </div>
+            <div className="empty-state">
+              <McpIcon size={22} />
+              <strong>{servers.length ? "No servers match this search" : "No MCP servers yet"}</strong>
+              <p>
+                {servers.length
+                  ? "Try a different search or filter."
+                  : "Add a remote server by URL, or paste the JSON for a local server that runs on this machine."}
+              </p>
               {!servers.length && (
-                <button className="btn primary" onClick={() => setCreateKind("remote")}>
-                  <Plus size={15} /> Add server
-                </button>
+                <div className="page-actions">
+                  <button className="btn primary" onClick={() => setCreateKind("remote")}>
+                    <Plus size={15} /> Add server
+                  </button>
+                </div>
               )}
             </div>
           ) : (

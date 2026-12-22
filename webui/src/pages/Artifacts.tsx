@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { api, formatBytes } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { connectGlobal } from "../lib/ws.ts";
 import { ARTIFACT_TYPES, type Artifact, type ArtifactType, type ArtifactsResponse } from "../lib/types.ts";
@@ -148,95 +149,79 @@ export function ArtifactsPage() {
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Artifacts</h1>
           <p>Reusable files the agent saved from your workspace.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>Done</button>
+        <div className="page-topbar-actions">
+          <button className="icon-btn" onClick={load} disabled={loading} title="Refresh">
+            <RefreshCw size={16} className={loading ? "spin" : undefined} />
+          </button>
+          <button className="btn primary" onClick={openCreate}>
+            <Plus size={15} /> New artifact
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Artifacts</h2>
-              <p>
-                Stored in <code>.mythopus/artifacts</code> and registered in <code>artifacts.json</code>. Each artifact
-                keeps its original file in a folder named with its artifact id. Click an artifact to open a full preview.
-              </p>
-            </div>
-            <div className="skills-actions">
-              <button className="btn" onClick={load} disabled={loading}>
-                <RefreshCw size={15} /> Refresh
-              </button>
-              <button className="btn primary" onClick={openCreate}>
-                <Plus size={15} /> New artifact
-              </button>
-            </div>
-          </div>
-
-          {error && <div className="error-box">{error}</div>}
-          {notice && (
-            <div className="skill-notice">
-              <Check size={15} />
-              <span>{notice}</span>
-              <button type="button" className="skill-notice-close" onClick={() => setNotice(null)} title="Dismiss">
-                <X size={13} />
-              </button>
-            </div>
-          )}
-
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Artifacts</span>
-              <strong>{data?.count ?? 0}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Storage</span>
-              <strong className="mono-ellipsis">{data?.artifactsDir ?? "—"}</strong>
-            </div>
-          </div>
-
-          <div className="asset-filters">
+      <main className="page-body">
+        <div className="page-inner">
+          <div className="page-section-head">
             <div className="search">
               <Search size={16} />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search artifacts…" />
               {query && (
-                <button className="icon-btn" onClick={() => setQuery("")} title="Clear search"><X size={14} /></button>
+                <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                  <X size={14} />
+                </button>
               )}
             </div>
-            <select
-              className="asset-select"
-              value={typeFilter}
-              onChange={(event) => setTypeFilter(event.target.value as ArtifactType | "all")}
-              aria-label="Filter by type"
-            >
-              <option value="all">All types</option>
-              {ARTIFACT_TYPES.map((type) => (
-                <option key={type} value={type}>{type}</option>
-              ))}
-            </select>
+            <div className="page-actions">
+              <span className="panel-count">
+                {filtered.length === artifacts.length
+                  ? plural(artifacts.length, "artifact")
+                  : `${filtered.length} of ${artifacts.length}`}
+              </span>
+              <select
+                className="asset-select"
+                value={typeFilter}
+                onChange={(event) => setTypeFilter(event.target.value as ArtifactType | "all")}
+                aria-label="Filter by type"
+              >
+                <option value="all">All types</option>
+                {ARTIFACT_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {loading ? (
-            <div className="loading-block"><span className="spinner" /> Loading artifacts…</div>
+            <div className="page-loading">
+              <span className="spinner" /> Loading artifacts…
+            </div>
           ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <Boxes size={28} />
+            <div className="empty-state">
+              <Boxes size={22} />
               <strong>{artifacts.length ? "No artifacts match your search" : "No artifacts yet"}</strong>
-              <span>
+              <p>
                 {artifacts.length
                   ? "Try a different title, description or type."
                   : "Ask the agent to save a file with save_artifacts, or add an existing workspace file here."}
-              </span>
+              </p>
               {!artifacts.length && (
-                <button className="btn primary" onClick={openCreate}><Plus size={15} /> New artifact</button>
+                <div className="page-actions">
+                  <button className="btn primary" onClick={openCreate}>
+                    <Plus size={15} /> New artifact
+                  </button>
+                </div>
               )}
             </div>
           ) : (
@@ -292,6 +277,10 @@ export function ArtifactsPage() {
               ))}
             </div>
           )}
+
+          <p className="page-footnote">
+            Store <code>{data?.artifactsDir ?? "—"}</code>
+          </p>
         </div>
       </main>
 

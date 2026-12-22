@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import type { Ceo, CeoDraft, Team, TeamAgentDraft, TeamAgentRole, TeamsResponse } from "../lib/types.ts";
 
 interface DraftAgent {
@@ -453,53 +454,40 @@ export function MultiAgentPage() {
   const members = draft?.agents.filter((agent) => agent.role === "member") ?? [];
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Multi-agent</h1>
           <p>Build teams with a leader and specialised members that delegate work to each other.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
+        <div className="page-topbar-actions">
+          <button
+            className="btn"
+            onClick={() => {
+              setCeoError(null);
+              setCeoDraft(emptyCeoDraft());
+            }}
+          >
+            <Briefcase size={15} /> Create CEO
+          </button>
+          <button
+            className="btn primary"
+            onClick={() => {
+              setDraftError(null);
+              setDraft(emptyDraft());
+            }}
+          >
+            <Plus size={15} /> New team
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="teams-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Multi-agent</h2>
-              <p>
-                Build teams with a leader and specialised members, then let a CEO agent coordinate several teams at
-                once. Every agent keeps its own context and tool access.
-              </p>
-            </div>
-            <div className="skills-actions">
-              <button
-                className="btn"
-                onClick={() => {
-                  setCeoError(null);
-                  setCeoDraft(emptyCeoDraft());
-                }}
-              >
-                <Briefcase size={15} /> Create CEO
-              </button>
-              <button
-                className="btn primary"
-                onClick={() => {
-                  setDraftError(null);
-                  setDraft(emptyDraft());
-                }}
-              >
-                <Plus size={15} /> New team
-              </button>
-            </div>
-          </div>
-
+      <main className="page-body">
+        <div className="page-inner">
           {error && <div className="error-box">{error}</div>}
           {notice && (
             <div className="skill-notice">
@@ -512,34 +500,29 @@ export function MultiAgentPage() {
           )}
 
           <section className="ceo-section" aria-label="CEO agents">
-            <div className="ceo-section-head">
+            <div className="section-head">
               <div>
-                <h3>CEO agents</h3>
-                <p>
-                  A CEO gives tasks to the leaders of the teams it controls. Each leader still splits the work among
-                  its own members and reports back to the CEO.
-                </p>
+                <h2>CEO agents</h2>
+                <p>One agent coordinates the leaders of several teams and combines their reports.</p>
               </div>
             </div>
 
             {ceos.length === 0 ? (
-              <div className="ceo-empty">
-                <span className="ceo-empty-icon" aria-hidden="true">
-                  <Briefcase size={18} />
-                </span>
-                <div className="ceo-empty-copy">
-                  <strong>No CEO agents yet</strong>
-                  <span>Create one to run several teams from a single chat.</span>
+              <div className="empty-state compact">
+                <Briefcase size={22} />
+                <strong>No CEO agents yet</strong>
+                <p>Create one to run several teams from a single chat.</p>
+                <div className="page-actions">
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setCeoError(null);
+                      setCeoDraft(emptyCeoDraft());
+                    }}
+                  >
+                    <Plus size={15} /> Create CEO
+                  </button>
                 </div>
-                <button
-                  className="btn"
-                  onClick={() => {
-                    setCeoError(null);
-                    setCeoDraft(emptyCeoDraft());
-                  }}
-                >
-                  <Plus size={14} /> Create CEO
-                </button>
               </div>
             ) : (
               <div className="ceo-grid">
@@ -651,61 +634,54 @@ export function MultiAgentPage() {
             )}
           </section>
 
-          <div className="teams-section-head">
-            <h3>Teams</h3>
-            <p>
-              Every team runs on the model and settings of your main agent. Open a chat to talk to the leader or any
-              member directly — each agent keeps its own context and tool access.
-            </p>
-          </div>
-
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Teams</span>
-              <strong>{teams.length}</strong>
-            </div>
-            <div className="settings-summary-item">
-              <span>Active</span>
-              <strong>{activeCount}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Storage</span>
-              <strong>{data?.dir ?? "SQLite"}</strong>
+          <div className="section-head">
+            <div>
+              <h2>Teams</h2>
+              <p>A leader and its members, each with its own context. Open a chat to talk to any of them.</p>
             </div>
           </div>
 
-          <div className="search">
-            <Search size={16} />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search teams, leaders or members…"
-            />
-            {query && (
-              <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
-                <X size={14} />
-              </button>
-            )}
+          <div className="toolbar">
+            <div className="search">
+              <Search size={16} />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search teams, leaders or members…"
+              />
+              {query && (
+                <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+            <span className="panel-count">
+              {filtered.length === teams.length
+                ? `${plural(teams.length, "team")} · ${activeCount} active`
+                : `${filtered.length} of ${teams.length}`}
+            </span>
           </div>
 
           {loading ? (
-            <div className="loading-block">
+            <div className="page-loading">
               <span className="spinner" />
               <span>Loading teams…</span>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <Users size={28} />
+            <div className="empty-state">
+              <Users size={22} />
               <strong>{teams.length ? "No teams match your search" : "No multi-agent teams yet"}</strong>
-              <span>
+              <p>
                 {teams.length
                   ? "Try a different team, leader or member name."
                   : "Create a team with a leader and as many members as you need. The leader delegates tasks with delegate_task_or_send_message."}
-              </span>
+              </p>
               {!teams.length && (
-                <button className="btn primary" onClick={() => setDraft(emptyDraft())}>
-                  <Plus size={15} /> Create team
-                </button>
+                <div className="page-actions">
+                  <button className="btn primary" onClick={() => setDraft(emptyDraft())}>
+                    <Plus size={15} /> Create team
+                  </button>
+                </div>
               )}
             </div>
           ) : (

@@ -1408,19 +1408,16 @@ export function SettingsPage({ onChanged }: Props) {
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Settings</h1>
           <p>Manage providers, models, keys, and reasoning.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
       </header>
 
       <div className="settings-layout">
@@ -1523,7 +1520,7 @@ export function SettingsPage({ onChanged }: Props) {
         <main className="settings-main">
           {tab === "models" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Models &amp; providers</h2>
                   <p>Connect an OpenAI-compatible API, then choose the model Mythopus should use.</p>
@@ -1533,16 +1530,16 @@ export function SettingsPage({ onChanged }: Props) {
                 </button>
               </div>
 
-              <div className="settings-summary">
-                <div className="settings-summary-item">
+              <div className="stat-strip">
+                <div className="stat">
                   <span>Providers</span>
                   <strong>{providers.length}</strong>
                 </div>
-                <div className="settings-summary-item">
+                <div className="stat">
                   <span>Custom</span>
                   <strong>{customCount}</strong>
                 </div>
-                <div className="settings-summary-item wide">
+                <div className="stat wide">
                   <span>Active model</span>
                   <strong title={settings?.default_model ?? undefined}>{settings?.default_model ?? "None selected"}</strong>
                 </div>
@@ -1639,7 +1636,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "preferences" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Preferences</h2>
                   <p>Defaults applied to new chats and requests.</p>
@@ -1885,7 +1882,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "context" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Context</h2>
                   <p>Choose how Mythopus keeps long conversations inside the model's context window.</p>
@@ -2036,7 +2033,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "retries" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Retries</h2>
                   <p>Keep autonomous runs alive when a model provider request fails or the network drops.</p>
@@ -2183,7 +2180,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "memory" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Memory</h2>
                   <p>
@@ -2191,7 +2188,7 @@ export function SettingsPage({ onChanged }: Props) {
                     <code> .mythopus/memory</code>.
                   </p>
                 </div>
-                <div className="skills-actions">
+                <div className="page-actions">
                   <button className="btn" onClick={() => navigate("/memory")}>
                     <Brain size={15} /> Open memory
                   </button>
@@ -2402,7 +2399,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "search" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Search</h2>
                   <p>
@@ -2537,7 +2534,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "connectors" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Connectors</h2>
                   <p>
@@ -2597,7 +2594,7 @@ export function SettingsPage({ onChanged }: Props) {
                       />
                     </div>
                   </div>
-                  <div className="settings-form-actions connector-setup-actions">
+                  <div className="settings-form-actions">
                     {connectorData?.apiKeySet && (
                       <button
                         className="btn danger"
@@ -2663,7 +2660,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "mcp" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>MCP servers</h2>
                   <p>Model Context Protocol servers add tools to the agent. Manage them on the MCP page.</p>
@@ -2760,7 +2757,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "acp" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Agent Client Protocol</h2>
                   <p>
@@ -2910,7 +2907,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "data" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>Data</h2>
                   <p>Bring a downloaded chat back into Mythopus.</p>
@@ -2967,7 +2964,7 @@ export function SettingsPage({ onChanged }: Props) {
 
           {tab === "about" && (
             <>
-              <div className="settings-page-head">
+              <div className="page-section-head">
                 <div>
                   <h2>About</h2>
                   <p>Runtime details and where Mythopus keeps its data.</p>

@@ -2465,6 +2465,36 @@ chat and links to it. About shows datadir/workspace/platform/provider counts.
 `settings-main > * { max-width: 980px; margin-inline: auto; }` keeps the page readable and centered on
 wide screens.
 
+### Page shell (every screen except the chat)
+
+All non-chat screens are built from the shared shell in `styles/components/page.css`. Do not invent a
+per-page head, container or empty state:
+
+```
+.page                 scroll container for a full screen
+  .page-topbar        fixed-height bar: .page-back, .page-heading (h1 + one-line p), .page-topbar-actions
+  .page-body          padding + scroll area
+    .page-inner       centered column, width min(1120px, 100%), gap 20px
+      .page-section-head   section title + .page-actions (primary action, count, refresh)
+      .panel               bordered surface
+        .panel-head        title + one-line description + actions (border-bottom)
+        .panel-toolbar     search + filters + .panel-count
+        .panel-body        rows (`.list-row`) or an `.empty-state`
+        .panel-foot        store path / secondary meta
+```
+
+* One primary action per page lives in `.page-topbar-actions`; the section head carries only secondary
+  actions. Never repeat the old `Done` button — `.page-back` is the way back.
+* `Chat`, `SideBySide` and the lazy `PageSkeleton` use the same shell (the skeleton mirrors it so a lazy
+  route never jumps). Settings keeps `.page` + `.page-topbar` but uses its own `.settings-layout` /
+  `.settings-main` two-column body for the tab rail.
+* `.list-row` + `.list-row-icon/-main/-title/-sub/-meta/-side/-actions` is the one row layout; `.stat-strip`
+  + `.stat` is the one metric strip; `.empty-state` (or `.empty-state.compact` inside a panel) is the one
+  empty state, with at most one call to action.
+* Counts read through `plural(n, "connector")` (`webui/src/lib/plural.ts`), never `${n} connectors`.
+* Section labels are sentence case, 12px, `var(--faint)`. No `text-transform: uppercase`, no
+  `letter-spacing` on labels, no per-page copies of these rules in `styles/features/*.css`.
+
 ### Styling rules
 
 Text fields (`input`, `textarea`, `select`) never draw a focus ring and never brighten their border on

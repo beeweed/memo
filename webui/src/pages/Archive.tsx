@@ -42,69 +42,79 @@ export function ArchivePage({ sessions, refreshSessions }: Props) {
   };
 
   return (
-    <div className="archive-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Archive</h1>
           <p>Chats you archived. Unarchive one to bring it back to the sidebar.</p>
         </div>
-        <span className="archive-count">
-          <ArchiveIcon size={15} /> {archived.length}
-        </span>
+        <div className="page-topbar-actions">
+          <span className="panel-count">
+            {archived.length} archived
+          </span>
+        </div>
       </header>
 
-      <main className="archive-main">
-        <div className="archive-inner">
+      <main className="page-body">
+        <div className="page-inner">
           {error && <div className="error-box">{error}</div>}
-          {archived.length === 0 && (
-            <div className="archive-empty">
-              <ArchiveIcon size={28} />
+
+          {archived.length === 0 ? (
+            <div className="empty-state">
+              <ArchiveIcon size={26} />
               <strong>No archived chats</strong>
-              <span>Archive a chat from its three-dot menu to keep it out of the sidebar.</span>
+              <p>Archive a chat from its three-dot menu to keep it out of the sidebar.</p>
             </div>
+          ) : (
+            <section className="panel">
+              <div className="panel-body archive-list">
+              {archived.map((session) => (
+                <div
+                  className="list-row clickable"
+                  key={session.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/chat/session=${session.id}`)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      navigate(`/chat/session=${session.id}`);
+                    }
+                  }}
+                  title={session.title}
+                >
+                  <span className="list-row-icon">
+                    <MessageSquare size={15} />
+                  </span>
+                  <span className="list-row-main">
+                    <span className="list-row-title">
+                      <span className="list-row-name">{session.title || "New chat"}</span>
+                    </span>
+                    <span className="list-row-meta">
+                      <span className={`dot ${session.status}`} /> {session.status} · {timeAgo(session.updatedAt)} ·{" "}
+                      {formatTokens(session.totalTokens)} tokens
+                    </span>
+                  </span>
+                  <button
+                    className="btn archive-restore"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void unarchive(session.id);
+                    }}
+                    disabled={busy === session.id}
+                  >
+                    <ArchiveRestore size={15} /> {busy === session.id ? "Restoring…" : "Unarchive"}
+                  </button>
+                </div>
+                ))}
+              </div>
+            </section>
           )}
-          {archived.map((session) => (
-            <div
-              className="archive-item"
-              key={session.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => navigate(`/chat/session=${session.id}`)}
-              onKeyDown={(event) => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  navigate(`/chat/session=${session.id}`);
-                }
-              }}
-              title={session.title}
-            >
-              <span className="archive-icon">
-                <MessageSquare size={17} />
-              </span>
-              <span className="archive-body">
-                <span className="archive-title">{session.title || "New chat"}</span>
-                <span className="archive-meta">
-                  <span className={`dot ${session.status}`} /> {session.status} · {timeAgo(session.updatedAt)} ·{" "}
-                  {formatTokens(session.totalTokens)} tokens
-                </span>
-              </span>
-              <button
-                className="btn archive-restore"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void unarchive(session.id);
-                }}
-                disabled={busy === session.id}
-              >
-                <ArchiveRestore size={15} /> {busy === session.id ? "Restoring…" : "Unarchive"}
-              </button>
-            </div>
-          ))}
         </div>
       </main>
     </div>

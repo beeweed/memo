@@ -100,7 +100,7 @@ export function ModesSettings() {
 
   return (
     <>
-      <div className="settings-page-head">
+      <div className="page-section-head">
         <div>
           <h2>Modes</h2>
           <p>
@@ -227,7 +227,7 @@ export function ModesSettings() {
                   >
                     <Pin size={14} fill={mode.pinned ? "currentColor" : "none"} />
                   </button>
-                  <div className="mode-settings-main">
+                  <div className="mode-page-body">
                     <div className="mode-settings-name">
                       {mode.name}
                       {mode.pinned && <span className="badge">pinned</span>}

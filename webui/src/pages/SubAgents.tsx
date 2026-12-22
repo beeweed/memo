@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Bot, Check, Pencil, Plus, Search, Trash2, Upload, Wrench, X } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { plural } from "../lib/plural.ts";
 import type { SubAgent, SubAgentToolInfo, SubAgentsResponse } from "../lib/types.ts";
 
 const NAME_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
@@ -187,39 +188,25 @@ export function SubAgentsPage() {
   };
 
   return (
-    <div className="settings-page">
-      <header className="settings-topbar">
-        <button className="settings-back" onClick={() => navigate(-1)} title="Back">
+    <div className="page">
+      <header className="page-topbar">
+        <button className="page-back" onClick={() => navigate(-1)} title="Back">
           <ArrowLeft size={17} />
           <span>Back</span>
         </button>
-        <div className="settings-heading">
+        <div className="page-heading">
           <h1>Sub-agents</h1>
           <p>Specialized helpers the main agent can call for focused tasks.</p>
         </div>
-        <button className="btn primary" onClick={() => navigate(-1)}>
-          Done
-        </button>
+        <div className="page-topbar-actions">
+          <button className="btn primary" onClick={openCreate} disabled={!tools.length}>
+            <Plus size={15} /> New sub-agent
+          </button>
+        </div>
       </header>
 
-      <main className="settings-main">
-        <div className="skills-inner">
-          <div className="settings-page-head">
-            <div>
-              <h2>Sub-agents</h2>
-              <p>
-                Stored in <code>.mythopus/sub-agent</code> and registered in <code>sub-agent.json</code>. Each
-                sub-agent keeps its instructions in <code>system-prompt.md</code> and can only use the tools you
-                select.
-              </p>
-            </div>
-            <div className="skills-actions">
-              <button className="btn primary" onClick={openCreate} disabled={!tools.length}>
-                <Plus size={15} /> New sub-agent
-              </button>
-            </div>
-          </div>
-
+      <main className="page-body">
+        <div className="page-inner">
           {error && <div className="error-box">{error}</div>}
           {notice && (
             <div className="skill-notice">
@@ -231,90 +218,102 @@ export function SubAgentsPage() {
             </div>
           )}
 
-          <div className="settings-summary">
-            <div className="settings-summary-item">
-              <span>Sub-agents</span>
-              <strong>{data?.count ?? 0}</strong>
-            </div>
-            <div className="settings-summary-item wide">
-              <span>Registry</span>
-              <strong>{data?.registryFile ?? "—"}</strong>
-            </div>
-          </div>
-
-          <div className="search">
-            <Search size={16} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sub-agents…" />
-            {query && (
-              <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="loading-block">
-              <span className="spinner" />
-              <span>Loading sub-agents…</span>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="skill-empty">
-              <Bot size={28} />
-              <strong>{agents.length ? "No sub-agents match your search" : "No sub-agents yet"}</strong>
-              <span>
-                {agents.length
-                  ? "Try a different name, description or tool."
-                  : "Create a focused helper here, or ask the main agent to create one with create_sub_agent."}
-              </span>
-              {!agents.length && (
-                <div className="skills-actions">
-                  <button className="btn primary" onClick={openCreate} disabled={!tools.length}>
-                    <Plus size={15} /> Create sub-agent
+          <section className="panel">
+            <div className="panel-toolbar">
+              <div className="search">
+                <Search size={16} />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search sub-agents…"
+                />
+                {query && (
+                  <button className="icon-btn" onClick={() => setQuery("")} title="Clear search">
+                    <X size={14} />
                   </button>
-                </div>
-              )}
+                )}
+              </div>
+              <span className="panel-count">
+                {filtered.length === agents.length
+                  ? plural(agents.length, "sub-agent")
+                  : `${filtered.length} of ${agents.length}`}
+              </span>
             </div>
-          ) : (
-            <div className="skills-list">
-              {filtered.map((agent) => (
-                <div className="skill-card" key={agent.name}>
-                  <div className="skill-card-main">
-                    <div className="skill-card-title">
-                      <span className="skill-card-name">{agent.name}</span>
-                      <span className="badge">{agent.tools.length} tools</span>
-                    </div>
-                    <p className="skill-card-desc">{agent.description || "No description"}</p>
-                    <div className="skill-card-path" title={agent.systemPromptPath}>
-                      {agent.systemPromptPath}
-                    </div>
-                  </div>
-                  <div className="skill-card-actions">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => void openEdit(agent)}
-                      title="Edit sub-agent"
-                      aria-label={`Edit ${agent.name}`}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn skill-delete"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleteTarget(agent);
-                      }}
-                      title="Delete sub-agent"
-                      aria-label={`Delete ${agent.name}`}
-                    >
-                      <Trash2 size={15} />
+
+            {loading ? (
+              <div className="page-loading">
+                <span className="spinner" />
+                <span>Loading sub-agents…</span>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="empty-state">
+                <Bot size={22} />
+                <strong>{agents.length ? "No sub-agents match your search" : "No sub-agents yet"}</strong>
+                <p>
+                  {agents.length
+                    ? "Try a different name, description or tool."
+                    : "Create a focused helper here, or ask the main agent to create one with create_sub_agent."}
+                </p>
+                {!agents.length && (
+                  <div className="page-actions">
+                    <button className="btn primary" onClick={openCreate} disabled={!tools.length}>
+                      <Plus size={15} /> Create sub-agent
                     </button>
                   </div>
-                </div>
-              ))}
+                )}
+              </div>
+            ) : (
+              <div className="panel-body">
+                {filtered.map((agent) => (
+                  <div className="list-row" key={agent.name}>
+                    <span className="list-row-icon">
+                      <Bot size={15} />
+                    </span>
+                    <div className="list-row-main">
+                      <div className="list-row-title">
+                        <span className="list-row-name mono">{agent.name}</span>
+                        <span className="tag">
+                          {agent.tools.length} tool{agent.tools.length === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                      <p className="list-row-sub">{agent.description || "No description"}</p>
+                      <div className="list-row-meta" title={agent.systemPromptPath}>
+                        <code>{agent.systemPromptPath}</code>
+                      </div>
+                    </div>
+                    <div className="list-row-actions">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => void openEdit(agent)}
+                        title="Edit sub-agent"
+                        aria-label={`Edit ${agent.name}`}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn skill-delete"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteTarget(agent);
+                        }}
+                        title="Delete sub-agent"
+                        aria-label={`Delete ${agent.name}`}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="panel-foot">
+              <span>Registry</span>
+              <code title={data?.registryFile}>{data?.registryFile ?? "—"}</code>
             </div>
-          )}
+          </section>
         </div>
       </main>
 

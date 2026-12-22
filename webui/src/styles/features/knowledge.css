@@ -1,89 +1,18 @@
 /* ---------- knowledge page ---------- */
 
-.knowledge-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.knowledge-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-3);
-  padding: 14px 16px;
-}
-
-.knowledge-card-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.knowledge-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-}
-
-.knowledge-card-title {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.knowledge-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.knowledge-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.knowledge-time {
-  flex: none;
-  font-size: 11.5px;
-  color: var(--faint);
-  white-space: nowrap;
-}
-
-.knowledge-actions {
-  display: flex;
-  gap: 2px;
-  flex: none;
-}
-
-.knowledge-use {
-  margin: 10px 0 8px;
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.knowledge-use span {
+.knowledge-label {
   margin-right: 6px;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--faint);
 }
 
 .knowledge-files-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  font-size: 12px;
+  align-self: flex-start;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 2px 0;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
@@ -125,9 +54,7 @@
   padding: 1px 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 11.5px;
   color: var(--faint);
 }
 
@@ -330,11 +257,4 @@
     align-items: stretch;
   }
 
-  .knowledge-card-head {
-    flex-wrap: wrap;
-  }
-
-  .knowledge-time {
-    width: 100%;
-  }
 }
