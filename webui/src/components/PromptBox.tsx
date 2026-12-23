@@ -4,7 +4,9 @@ import { isMobileInput } from "../lib/device.ts";
 import type { Attachment, Combo, Mode, PromptContextItem, PromptContextSelection, TaskMode } from "../lib/types.ts";
 import {
   ArrowUp,
+  ChevronDown,
   Folder,
+  FolderOpen,
   Layers,
   ListChecks,
   ListPlus,
@@ -107,6 +109,14 @@ export function PromptBox({
     onItemsChange: onContextChange,
   });
   const attachedContext = contextPalette ? palette.items : [];
+  const workspaceName = (() => {
+    const path = workspace.trim();
+    if (!path) return "Select workspace";
+    const trimmed = path.replace(/[\\/]+$/, "");
+    if (!trimmed) return path;
+    const parts = trimmed.split(/[\\/]/);
+    return parts[parts.length - 1] || trimmed;
+  })();
 
   useEffect(() => {
     if (autoFocus) textarea.current?.focus();
@@ -171,6 +181,27 @@ export function PromptBox({
 
   return (
     <div className="prompt-wrap">
+      <div className="prompt-workspace-row">
+        <button
+          type="button"
+          className="prompt-workspace"
+          title={workspace ? `Workspace: ${workspace}` : "Choose a workspace"}
+          aria-label={workspace ? `Change workspace, current ${workspace}` : "Choose a workspace"}
+          aria-haspopup="dialog"
+          aria-expanded={pickerOpen}
+          onClick={(e) => {
+            e.stopPropagation();
+            setAddMenuOpen(false);
+            setModelPickerOpen(false);
+            setPickerOpen((open) => !open);
+          }}
+        >
+          <FolderOpen size={20} aria-hidden="true" />
+          <span className="prompt-workspace-name">{workspaceName}</span>
+          <ChevronDown className="prompt-workspace-chevron" size={18} aria-hidden="true" />
+        </button>
+      </div>
+
       <div
         className="prompt"
         onClick={(e) => {
@@ -288,20 +319,6 @@ export function PromptBox({
               </div>
             )}
           </div>
-
-          <button
-            className="icon-btn"
-            title={`Workspace: ${workspace}`}
-            aria-label="Change workspace"
-            onClick={(e) => {
-              e.stopPropagation();
-              setAddMenuOpen(false);
-              setModelPickerOpen(false);
-              setPickerOpen((open) => !open);
-            }}
-          >
-            <Folder size={19} />
-          </button>
 
           {onTaskModeChange && (
             <label className="chip task-mode-chip" title="How the agent should work on this request">

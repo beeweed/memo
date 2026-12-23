@@ -1,5 +1,96 @@
 /* ---------- prompt ---------- */
 
+.prompt-workspace-row {
+  display: flex;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 1px;
+}
+
+.prompt-workspace {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  max-width: min(100%, 560px);
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.prompt-workspace:hover {
+  color: var(--fg);
+}
+
+.prompt-workspace:focus-visible {
+  outline: 2px solid rgba(237, 237, 237, 0.4);
+  outline-offset: 2px;
+}
+
+.prompt-workspace > svg:first-child {
+  flex: none;
+  color: var(--faint);
+}
+
+.prompt-workspace:hover > svg:first-child {
+  color: var(--muted);
+}
+
+.prompt-workspace-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-image: linear-gradient(
+    100deg,
+    #f7d2c0 0%,
+    #f7b8c8 10%,
+    #e89aad 20%,
+    #f1eeff 32%,
+    #b9b4f2 44%,
+    #8f8ad6 52%,
+    #f6c2d2 62%,
+    #e5a4b8 70%,
+    #ffe6cf 80%,
+    #f9a875 90%,
+    #e9875a 96%,
+    #f7d2c0 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: prompt-workspace-wave 0.5s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(244, 178, 150, 0.35));
+}
+
+@keyframes prompt-workspace-wave {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+.prompt-workspace-chevron {
+  flex: none;
+  color: var(--faint);
+  transition: transform 0.15s ease;
+}
+
+.prompt-workspace[aria-expanded="true"] .prompt-workspace-chevron {
+  transform: rotate(180deg);
+}
+
 .prompt {
   position: relative;
   background: var(--surface);

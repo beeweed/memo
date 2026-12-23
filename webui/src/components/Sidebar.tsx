@@ -8,7 +8,7 @@ import { useResizable, SIDEBAR_WIDTH_DEFAULTS, SIDEBAR_WIDTH_KEYS } from "../lib
 import { ChatMenu } from "./ChatMenu.tsx";
 import { ProfileDialog } from "./ProfileDialog.tsx";
 import { ProfileMenu } from "./ProfileMenu.tsx";
-import { Archive, BookOpen, Bot, Boxes, Brain, CalendarClock, Ellipsis, House, MessageSquare, MessagesSquare, Palette, PanelLeft, Pin, Plug, Plus, Presentation, Settings, Sparkles, UserRound, Users, X } from "lucide-react";
+import { Archive, BookOpen, Bot, Boxes, Brain, CalendarClock, Ellipsis, MessageSquare, MessagesSquare, Palette, PanelLeft, Pin, Plug, Plus, Presentation, Settings, Sparkles, UserRound, Users, X } from "lucide-react";
 import { McpIcon } from "./McpIcon.tsx";
 import { Logo } from "./Logo.tsx";
 
@@ -405,7 +405,7 @@ export function Sidebar({ sessions, settings, profiles, activeProfile, refreshPr
           aria-label="New chat"
           onClick={goHome}
         >
-          <House size={19} />
+          <Plus size={19} />
         </button>
 
         {navGroups.map((group, index) => (
