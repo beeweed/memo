@@ -53,6 +53,7 @@ const DEFAULTS: Record<string, unknown> = {
   retry_classify_errors: true,
   retry_delays_seconds: DEFAULT_RETRY_DELAYS_SECONDS,
   retry_max_attempts: 0,
+  custom_reasoning_efforts: [],
   acp_agent: "default",
   search_provider: DEFAULT_SEARCH_PROVIDER,
   scrape_provider: DEFAULT_SCRAPE_PROVIDER,
@@ -124,6 +125,43 @@ function normalizeTemperature(value: unknown): number | null {
   return Math.round(parsed * 100) / 100;
 }
 
+const MAX_REASONING_EFFORT_CHARS = 64;
+
+/**
+ * Saved custom reasoning efforts are a reusable picker list. They are trimmed, capped and
+ * de-duplicated case-insensitively; an empty entry is dropped rather than rejected so a
+ * half-typed row never blocks saving the rest.
+ */
+function normalizeCustomReasoningEfforts(value: unknown): string[] {
+  if (!Array.isArray(value)) throw new Error("custom_reasoning_efforts must be an array of strings.");
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== "string") throw new Error("Each custom reasoning effort must be a string.");
+    const effort = entry.trim();
+    if (!effort) continue;
+    if (effort.length > MAX_REASONING_EFFORT_CHARS) {
+      throw new Error(`A reasoning effort must be ${MAX_REASONING_EFFORT_CHARS} characters or fewer.`);
+    }
+    const key = effort.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(effort);
+  }
+  return out;
+}
+
+/** Accepts any non-empty effort token, so provider-specific values keep working. */
+function normalizeReasoningEffort(value: unknown): string {
+  if (typeof value !== "string") throw new Error("reasoning_effort must be a string.");
+  const effort = value.trim();
+  if (!effort) return "default";
+  if (effort.length > MAX_REASONING_EFFORT_CHARS) {
+    throw new Error(`A reasoning effort must be ${MAX_REASONING_EFFORT_CHARS} characters or fewer.`);
+  }
+  return effort;
+}
+
 settingsRouter.get("/", async (_req, res, next) => {
   try {
     const settings = publicSettings(coerce(await repo.allSettings()));
@@ -167,6 +205,20 @@ settingsRouter.put("/", async (req, res, next) => {
       if (!key.startsWith("context_")) continue;
       try {
         body[key] = normalizeContextValue(key, body[key]);
+      } catch (err) {
+        return res.status(400).json({ error: (err as Error).message });
+      }
+    }
+    if ("custom_reasoning_efforts" in body) {
+      try {
+        body.custom_reasoning_efforts = normalizeCustomReasoningEfforts(body.custom_reasoning_efforts);
+      } catch (err) {
+        return res.status(400).json({ error: (err as Error).message });
+      }
+    }
+    if ("reasoning_effort" in body) {
+      try {
+        body.reasoning_effort = normalizeReasoningEffort(body.reasoning_effort);
       } catch (err) {
         return res.status(400).json({ error: (err as Error).message });
       }

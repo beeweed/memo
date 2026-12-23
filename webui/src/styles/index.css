@@ -45,6 +45,7 @@
 @import "./features/settings.css";
 @import "./features/search-tools.css";
 @import "./features/providers.css";
+@import "./features/model-picker.css";
 @import "./components/popovers.css";
 
 /* Motion keyframes and global responsive rules */

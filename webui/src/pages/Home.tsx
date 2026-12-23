@@ -204,6 +204,7 @@ export function Home({ settings, sidebarOpen, onOpenSettings, refreshSessions, r
           onOpenSettings={onOpenSettings}
           uploadSession="unsorted"
           autoFocus
+          onSettingsChanged={refreshSettings}
         />
 
         {error && <div className="error-box">{error}</div>}

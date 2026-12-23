@@ -50,6 +50,8 @@ interface Props {
   autoFocus?: boolean;
   /** Show the `/` palette. Off for team chats, which do not accept attached context. */
   contextPalette?: boolean;
+  /** Reload the parent's settings after the model picker saves an LLM setting. */
+  onSettingsChanged?: () => void;
   /** Attached context items, when the caller owns the state (the automation prompt box). */
   contextItems?: PromptContextItem[];
   onContextChange?: (items: PromptContextItem[]) => void;
@@ -84,6 +86,7 @@ export function PromptBox({
   contextPalette = true,
   contextItems,
   onContextChange,
+  onSettingsChanged,
 }: Props) {
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -429,7 +432,7 @@ export function PromptBox({
 
       {(pickerOpen || modelPickerOpen) && (
         <div className="picker-overlay" onClick={closePickers}>
-          <div className="picker-shell" onClick={(e) => e.stopPropagation()}>
+          <div className={`picker-shell${modelPickerOpen ? " wide" : ""}`} onClick={(e) => e.stopPropagation()}>
             {pickerOpen && (
               <WorkspacePicker
                 current={workspace}
@@ -445,8 +448,8 @@ export function PromptBox({
                 providerId={providerId}
                 providerName={providerName}
                 currentModelId={modelId}
-                onPick={(nextModelId) => {
-                  if (providerId) onModelSelect(providerId, nextModelId);
+                onPick={(nextProviderId, nextModelId) => {
+                  onModelSelect(nextProviderId, nextModelId);
                   setModelPickerOpen(false);
                 }}
                 onClose={() => setModelPickerOpen(false)}
@@ -454,6 +457,7 @@ export function PromptBox({
                   setModelPickerOpen(false);
                   onOpenSettings();
                 }}
+                onSettingsChanged={onSettingsChanged}
               />
             )}
           </div>

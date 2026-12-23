@@ -435,7 +435,7 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
         │   ├── FileBrowser.tsx ← workspace tree with text file viewer
         │   ├── StopPebble.tsx ← animated pastel mesh pebble behind the composer stop button
         │   ├── QueuedPrompts.tsx ← pending prompt list above the chat composer with remove actions
-        │   ├── ModelPicker.tsx ← current provider's model list with search + switch
+        │   ├── ModelPicker.tsx ← wide Models & providers popup: choose models, search models/providers/config, API keys, provider + model configuration, custom providers/models, reasoning efforts, temperature
         │   ├── ProviderLogo.tsx ← provider favicon/initials logo and website link (shared by settings and composer)
         │   ├── VersionBadge.tsx ← app version pill from `__MYTHOPUS_VERSION__` (Home brand + Settings rail foot)
         │   ├── ConnectorLogo.tsx ← connector logo with website favicon + initials fallbacks
@@ -455,6 +455,8 @@ browser ──HTTP/SSE/WS──► Vite :2000 ──proxy /api──► Express 
         │   ├── clipboard.ts   ← copy helper with a `document.execCommand` fallback
         │   ├── device.ts      ← coarse-pointer / mobile user-agent detection for input behavior
         │   ├── drafts.ts      ← localStorage-backed Home/chat prompt drafts, scoped per profile
+        │   ├── limits.ts      ← `128k` / `1m` / `200000` token-limit parsing shared by Settings and the model picker
+        │   ├── reasoning.ts   ← built-in reasoning efforts, custom-effort validation/normalization, picker labels
         │   ├── legacyStorage.ts ← one-time mythgram.* → mythopus.* browser-key migration
         │   ├── useProfileRestart.tsx ← activate, wait for health with the new profile, restart overlay
         │   ├── useResizable.ts ← pointer/touch/keyboard sidebar resize with persisted widths
@@ -2616,6 +2618,7 @@ live inside `.app`, so they scale and remain centered with the rest of the UI.
 ### Settings keys
 
 `default_workspace`, `default_provider`, `default_model`, `reasoning_effort` (defaults to `default`),
+`custom_reasoning_efforts` (reusable extra effort tokens, `[]` default),
 `temperature`, `pinned_sessions` (array of session ids, sorted first in the sidebar),
 `context_method` (`compaction` default), `context_compact_threshold` (90), `context_sliding_threshold` (99),
 `context_sliding_remove_percent` (30), `context_subagents` (true), `memory_enabled` (true),
