@@ -521,6 +521,8 @@ export interface Settings {
   default_workspace: string | null;
   reasoning_effort: string | null;
   temperature: number | null;
+  /** Reusable custom effort values shown in every reasoning picker. */
+  custom_reasoning_efforts?: string[];
   pinned_sessions: string[];
   context_method?: ContextMethod;
   context_compact_threshold?: number;

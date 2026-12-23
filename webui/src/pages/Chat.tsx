@@ -949,6 +949,7 @@ export function Chat({ id, embedded = false, settings, onOpenSettings, refreshSe
             onOpenSettings={onOpenSettings}
             uploadSession={activeSessionId}
             contextPalette={!isTeamChat}
+            onSettingsChanged={refreshSettings}
             placeholder={
               isTeamChat
                 ? `Message ${activeAgentSummary?.name ?? "a team agent"}…`

@@ -57,6 +57,8 @@ import { VoiceSettingsPanel } from "../components/VoiceSettings.tsx";
 import { VersionBadge } from "../components/VersionBadge.tsx";
 import { WorkspacePicker } from "../components/WorkspacePicker.tsx";
 import { copyText } from "../lib/clipboard.ts";
+import { parseTokenLimit as parseContextLimit } from "../lib/limits.ts";
+import { BUILTIN_REASONING_EFFORTS, isBuiltinReasoningEffort } from "../lib/reasoning.ts";
 import { ProviderLink, providerDomain } from "../components/ProviderLogo.tsx";
 import {
   hasSidebarWidth,
@@ -69,8 +71,6 @@ import {
 interface Props {
   onChanged: () => void;
 }
-
-const REASONING_PRESETS = ["default", "low", "medium", "high", "max"];
 
 const SEARCH_PROVIDER_OPTIONS: { id: SearchProvider; label: string; badge: string; description: string }[] = [
   {
@@ -163,20 +163,6 @@ function pairsToHeaders(pairs: HeaderPair[]): Record<string, string> {
   return out;
 }
 
-/** Parse "128k", "1m", "200000" into a token count. */
-function parseContextLimit(input: string): number | null {
-  const value = input.trim().toLowerCase();
-  if (!value) return null;
-  const match = value.match(/^([\d.]+)\s*([km])?$/);
-  if (!match) return null;
-  const n = Number(match[1]);
-  if (!Number.isFinite(n)) return null;
-  const unit = match[2];
-  if (unit === "k") return Math.round(n * 1_000);
-  if (unit === "m") return Math.round(n * 1_000_000);
-  return Math.round(n);
-}
-
 const TEMPERATURE_PRESETS = [
   { label: "Precise", value: "0.2" },
   { label: "Balanced", value: "0.7" },
@@ -231,7 +217,7 @@ function ReasoningEditor({
   onToggle: (enabled: boolean) => void;
   onEffort: (effort: string) => void;
 }) {
-  const isPreset = REASONING_PRESETS.includes(effort);
+  const isPreset = isBuiltinReasoningEffort(effort);
   return (
     <div className="stack">
       <label className="check-row">
@@ -249,7 +235,7 @@ function ReasoningEditor({
           <div className="field" style={{ maxWidth: 200 }}>
             <label>Reasoning effort</label>
             <select value={isPreset ? effort : "custom"} onChange={(e) => onEffort(e.target.value === "custom" ? "" : e.target.value)}>
-              {REASONING_PRESETS.map((option) => (
+              {BUILTIN_REASONING_EFFORTS.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
@@ -872,7 +858,7 @@ export function SettingsPage({ onChanged }: Props) {
     setMeta({ datadir: settingsRes.datadir, defaultWorkspace: settingsRes.defaultWorkspace, platform: settingsRes.platform });
     const savedEffort = settingsRes.settings.reasoning_effort ?? "default";
     setEffort(savedEffort);
-    setCustomEffort(REASONING_PRESETS.includes(savedEffort) ? "" : savedEffort);
+    setCustomEffort(isBuiltinReasoningEffort(savedEffort) ? "" : savedEffort);
     setTemperature(settingsRes.settings.temperature == null ? "" : String(settingsRes.settings.temperature));
     const context = settingsRes.context ?? {
       method: settingsRes.settings.context_method ?? "compaction",
@@ -1391,7 +1377,7 @@ export function SettingsPage({ onChanged }: Props) {
   }, [providers, query]);
 
   const effortOptions = ["default", "low", "medium", "high", "max", "custom"];
-  const effortIsPreset = REASONING_PRESETS.includes(effort);
+  const effortIsPreset = isBuiltinReasoningEffort(effort);
   const activeProvider = providers.find((provider) => provider.id === settings?.default_provider) ?? null;
   const customCount = providers.filter((provider) => provider.isCustom).length;
 
